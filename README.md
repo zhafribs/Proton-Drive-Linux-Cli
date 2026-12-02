@@ -167,6 +167,58 @@ The upstream CLI is untouched — arguments pass straight through:
 
 Put it on your `PATH` as `proton-drive` with `./install-command.sh`.
 
+## NixOS / Nix
+
+This repository is a flake. It builds the GUI, the Rust sync engine and
+bundles Proton's official CLI (checksum-verified in `nix/sources.nix`).
+No AppImage or FUSE is involved.
+
+### Home Manager (app + background sync)
+
+```nix
+{
+  inputs.proton-drive.url = "github:zhafribs/Proton-Drive-Linux-Cli";
+  inputs.proton-drive.inputs.nixpkgs.follows = "nixpkgs";
+
+  # in your home-manager configuration:
+  imports = [ inputs.proton-drive.homeManagerModules.default ];
+  programs.proton-drive.enable = true;
+}
+```
+
+This installs the app and a `proton-sync.service` user unit running
+`proton-engine`, which is what the GUI's Start/Stop and "start at login"
+controls use. Sync folder defaults to `~/ProtonDrive`.
+
+### NixOS (system-wide package)
+
+```nix
+{
+  inputs.proton-drive.url = "github:zhafribs/Proton-Drive-Linux-Cli";
+  inputs.proton-drive.inputs.nixpkgs.follows = "nixpkgs";
+
+  # in a NixOS module:
+  imports = [ inputs.proton-drive.nixosModules.default ];
+  services.proton-drive.enable = true;
+}
+```
+
+Or just add the package:
+
+```nix
+environment.systemPackages = [ inputs.proton-drive.packages.${pkgs.system}.default ];
+```
+
+### Updating
+
+```bash
+nix flake update proton-drive
+sudo nixos-rebuild switch   # or home-manager switch
+```
+
+A GUI update is a new commit; Proton CLI updates only require
+`./nix/update.sh` (run automatically by CI when `upstream.lock` changes).
+
 ## Build from source
 
 Install Rust with [rustup](https://rustup.rs/), then `wget` and
