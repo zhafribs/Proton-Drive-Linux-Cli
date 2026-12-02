@@ -18,8 +18,29 @@ pub fn launch_command(paths: &Paths) -> String {
         }
     }
     std::env::current_exe()
+        .map(nix_wrapper_or_self)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "proton-drive".into())
+}
+
+/// Nix packaging installs `bin/proton-drive-gui` (a wrapper that sets up the
+/// runtime library path) and `bin/.proton-drive-gui-wrapped` (the real ELF).
+/// `current_exe()` resolves to the latter, which fails to start without the
+/// wrapper's environment, so point login/menu entries back at the wrapper.
+fn nix_wrapper_or_self(path: std::path::PathBuf) -> std::path::PathBuf {
+    let Some(dir) = path.parent() else {
+        return path;
+    };
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return path;
+    };
+    if let Some(stripped) = name.strip_prefix('.').and_then(|n| n.strip_suffix("-wrapped")) {
+        let wrapper = dir.join(stripped);
+        if wrapper.is_file() {
+            return wrapper;
+        }
+    }
+    path
 }
 
 fn desktop_exec(cmd: &str) -> String {
@@ -351,5 +372,25 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&paths.autostart_file).unwrap(), before);
 
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+}
+
+#[cfg(test)]
+mod launch_tests {
+    use super::nix_wrapper_or_self;
+
+    #[test]
+    fn rewrites_nix_wrapped_binary_to_its_wrapper() {
+        let dir = std::env::temp_dir().join(format!("pd-launch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let wrapper = dir.join("proton-drive-gui");
+        let wrapped = dir.join(".proton-drive-gui-wrapped");
+        std::fs::write(&wrapper, b"").unwrap();
+        std::fs::write(&wrapped, b"").unwrap();
+        assert_eq!(nix_wrapper_or_self(wrapped.clone()), wrapper);
+        // A plain binary is left alone.
+        assert_eq!(nix_wrapper_or_self(wrapper.clone()), wrapper);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
