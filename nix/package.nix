@@ -17,6 +17,7 @@
   libxi,
   libxkbcommon,
   libxrandr,
+  libsecret,
   wayland,
   src ? ../.,
 }:
@@ -75,7 +76,7 @@ rustPlatform.buildRustPackage {
     patchelf
   ];
 
-  buildInputs = guiLibs ++ [ stdenv.cc.cc.lib ];
+  buildInputs = guiLibs ++ [ stdenv.cc.cc.lib libsecret ];
 
   postInstall = ''
     install -Dm755 ${fetchurl {
@@ -100,6 +101,15 @@ rustPlatform.buildRustPackage {
   postFixup = ''
     patchelf --set-interpreter ${stdenv.cc.bintools.dynamicLinker} \
       $out/bin/proton-drive
+
+    # The CLI loads libsecret at runtime with dlopen; it is not a NEEDED
+    # dependency, so it has to be on LD_LIBRARY_PATH.
+    mkdir -p $out/libexec
+    mv $out/bin/proton-drive $out/libexec/proton-drive
+    makeWrapper $out/libexec/proton-drive $out/bin/proton-drive \
+      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ libsecret ]}" \
+      --prefix LD_PRELOAD : "${libsecret}/lib/libsecret-1.so.0"
+
     wrapProgram $out/bin/proton-drive-gui \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath guiLibs}"
   '';
