@@ -8,6 +8,7 @@ marketing claim. Releases cover x86_64 and aarch64 Linux.
 | Area | Status |
 |---|---|
 | ABI | glibc 2.28+ on x86_64 and aarch64. Release builds are zig-pinned; the gate checks the ELF floor. |
+| Packages | AppImage and `.deb` on x86_64 and aarch64; RPM, Flatpak and native Arch on x86_64; Nix flake and modules. The `.deb` and RPM install the tested AppImage; Arch and Nix install the native payload. |
 | AppImage mount | Type-2 runtime with FUSE2 `fusermount`; recent runtimes also try `fusermount3`, and FUSE3-only systems can set `FUSERMOUNT_PROG=fusermount3`. |
 | Flatpak | x86_64 single-file bundle; `org.freedesktop.Platform//25.08`, `--filesystem=home`, session keyring. No host terminal: sign-in uses the printed `flatpak run` command. |
 | Language | English or Bahasa Melayu (beta) for setup, navigation, status and Home; other pages stay English. |
@@ -56,7 +57,7 @@ marketing claim. Releases cover x86_64 and aarch64 Linux.
 ## Release checks
 
 - CI builds with `REQUIRE_GLIBC_FLOOR=1` and `cargo-zigbuild` at glibc 2.28.
-- The release gate verifies both AppImages, both `.deb` packages, signatures
+- The release gate verifies both AppImages, both `.deb` packages, the x86_64 RPM, signatures
   and smoke startup on the build architecture.
 - Local development builds without zig are not release artifacts; they inherit
   the host glibc and must not be published.

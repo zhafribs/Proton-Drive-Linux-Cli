@@ -1,4 +1,4 @@
-# Proton Drive for Linux — AppImage, deb, Flatpak + Arch
+# Proton Drive for Linux — AppImage, deb, RPM, Flatpak + Arch
 
 ![Latest release](https://img.shields.io/github/v/release/zhafribs/Proton-Drive-Linux-Cli)
 ![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-6d4aff)
@@ -13,13 +13,13 @@ cloud file manager, tray, notifications and in-app updates, built on Proton's
 
 The GUI, sync engine and AppImage launcher are **Rust**; the bundled CLI is
 Proton's own Rust binary. Nothing is bundled twice: the AppImage and Flatpak
-carry the whole app, the .deb and Arch package install it natively — no Python,
-no Qt, no AUR.
+carry the whole app, the .deb and RPM install that tested AppImage, and the
+Arch package installs the native payload — no Python, no Qt, no AUR.
 
 > Unofficial. Not affiliated with, endorsed, sponsored or supported by Proton
 > AG. "Proton Drive" is a trademark of Proton AG.
 
-**[Download the latest AppImage, .deb, Flatpak or Arch package →](https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/latest)**
+**[Download the latest AppImage, .deb, RPM, Flatpak or Arch package →](https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/latest)**
 
 Every published build stays on the releases page; older releases are never
 pruned automatically.
@@ -33,6 +33,11 @@ pruned automatically.
    On Debian or Ubuntu you can install the matching `.deb` instead:
    ```bash
    sudo apt install ./proton-drive_*_amd64.deb
+   ```
+   On Fedora or openSUSE, install the matching RPM:
+   ```bash
+   sudo dnf install ./proton-drive-*-1.x86_64.rpm   # Fedora
+   sudo zypper install ./proton-drive-*-1.x86_64.rpm # openSUSE
    ```
    Or install the x86_64 Flatpak:
    ```bash
@@ -51,8 +56,9 @@ pruned automatically.
    *user* service; from then on `~/ProtonDrive` mirrors your Drive.
 
 The AppImages work on x86_64 and aarch64 Linux with **glibc ≥ 2.28** and FUSE,
-with or without a systemd user session. The .deb, Flatpak and Arch package are
-systemd desktop installs. The Flatpak and Arch package are x86_64 only; see
+with or without a systemd user session. The .deb, RPM, Flatpak and Arch
+package are systemd desktop installs. The RPM, Flatpak and Arch package are x86_64
+only. See
 [docs/FLATPAK.md](docs/FLATPAK.md). If an AppImage won't start:
 install `libfuse2` / `fuse2` / `fuse-libs`, or run with
 `APPIMAGE_EXTRACT_AND_RUN=1`.
@@ -227,6 +233,7 @@ Install Rust with [rustup](https://rustup.rs/), then `wget` and
 ```bash
 ./build.sh                    # x86_64 and aarch64 AppImages
 ./scripts/build-deb.sh all    # matching .deb packages
+./scripts/build-rpm.sh all    # matching RPM packages
 ./scripts/build-flatpak.sh    # x86_64 Flatpak bundle
 ./scripts/build-pkg.sh        # native x86_64 Arch package
 ```
@@ -245,6 +252,7 @@ crates/engine/       two-way Rust sync engine
 crates/apprun/       Rust AppImage entry point
 build.sh             download -> verify -> build -> package -> validate
 scripts/build-deb.sh install the tested AppImage as a Debian package
+scripts/build-rpm.sh install the tested AppImage as an RPM
 scripts/build-pkg.sh install the tested payload as a native Arch package
 scripts/build-flatpak.sh ship the tested AppImage in a Flatpak sandbox
 upstream.lock        Proton CLI version + SHA-512s (written by check-upstream.sh)

@@ -68,7 +68,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            librsvg2-bin desktop-file-utils appstream binutils openssl \
+            librsvg2-bin desktop-file-utils appstream binutils openssl rpm \
             libxkbcommon-dev libwayland-dev fonts-dejavu-core \
             mesa-vulkan-drivers libvulkan1 squashfs-tools \
             flatpak flatpak-builder
@@ -177,7 +177,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            librsvg2-bin desktop-file-utils appstream binutils openssl \
+            librsvg2-bin desktop-file-utils appstream binutils openssl rpm \
             libarchive-tools zstd \
             flatpak flatpak-builder
 
@@ -282,6 +282,17 @@ jobs:
       - name: Build .deb packages
         run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" ./scripts/build-deb.sh all
 
+      - name: Build RPM packages
+        run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" ./scripts/build-rpm.sh all
+
+      - name: Prove the RPMs are reproducible
+        run: |
+          set -euo pipefail
+          ( cd dist && sha256sum ./*.rpm ) > "$RUNNER_TEMP/rpm.sha"
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" ./scripts/build-rpm.sh all
+          ( cd dist && sha256sum -c "$RUNNER_TEMP/rpm.sha" )
+          echo "reproducible: the RPM is byte-identical"
+
       - name: Build the Arch Linux package
         run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" ./scripts/build-pkg.sh x86_64
 
@@ -337,6 +348,7 @@ jobs:
                   dist/ProtonDrive-CLI-"${VERSION}"-GUI-"${GUI}"-aarch64.AppImage
                   dist/proton-drive_"${VERSION}"+gui"${GUI}"_amd64.deb
                   dist/proton-drive_"${VERSION}"+gui"${GUI}"_arm64.deb
+                  dist/proton-drive-"${GUI}"-1.x86_64.rpm
                   dist/proton-drive_"${VERSION}"+gui"${GUI}"_x86_64.flatpak
                   dist/proton-drive-"${VERSION}"+gui"${GUI}"-1-x86_64.pkg.tar.zst
                   dist/SHA256SUMS
@@ -351,6 +363,7 @@ jobs:
                         ProtonDrive-CLI-"${VERSION}"-GUI-"${GUI}"-aarch64.AppImage \
                         proton-drive_"${VERSION}"+gui"${GUI}"_amd64.deb \
                         proton-drive_"${VERSION}"+gui"${GUI}"_arm64.deb \
+                        proton-drive-"${GUI}"-1.x86_64.rpm \
                         proton-drive_"${VERSION}"+gui"${GUI}"_x86_64.flatpak \
                         proton-drive-"${VERSION}"+gui"${GUI}"-1-x86_64.pkg.tar.zst \
                         SHA256SUMS SHA256SUMS.sig revocations.json revocations.json.sig; do
@@ -367,7 +380,7 @@ jobs:
           else
             gh release create "$TAG" \
               --target "$(git rev-parse HEAD)" \
-              --title "Proton Drive CLI ${VERSION} + GUI ${GUI} — AppImage, deb, Flatpak + Arch" \
+              --title "Proton Drive CLI ${VERSION} + GUI ${GUI} — AppImage, deb, RPM, Flatpak + Arch" \
               --notes-file "$NOTES" \
               "${ASSETS[@]}"
             echo "Created release $TAG."
@@ -380,6 +393,7 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.deb
+            dist/*.rpm
             dist/*.flatpak
             dist/*.pkg.tar.zst
             dist/SHA256SUMS

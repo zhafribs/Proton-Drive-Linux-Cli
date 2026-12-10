@@ -45,6 +45,13 @@ After the AppImages exist, build the matching Debian packages (plain `ar` and
 ./scripts/build-deb.sh all
 ```
 
+The matching RPM needs `rpm-build` (the `rpmbuild` command) and builds the
+host architecture; the CI x86_64 runner produces the x86_64 package:
+
+```bash
+./scripts/build-rpm.sh all
+```
+
 The native x86_64 Arch package needs `bsdtar` (`libarchive`) and `zstd`, but
 not `makepkg` or `fakeroot`:
 
