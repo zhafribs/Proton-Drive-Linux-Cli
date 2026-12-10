@@ -104,7 +104,7 @@ jobs:
       - name: Check third-party licences are current
         run: |
           command -v cargo-about >/dev/null 2>&1 \
-            || cargo install cargo-about --locked --features cli
+            || cargo install cargo-about --version 0.9.0 --locked --features cli
           ./scripts/gen-licenses.sh
           git diff --exit-code -- src/licenses/proton-drive-gui-THIRD-PARTY.txt
 
