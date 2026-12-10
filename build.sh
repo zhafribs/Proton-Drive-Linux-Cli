@@ -339,6 +339,10 @@ make_appdir() {
         || die "missing $SRC/licenses/proton-drive-gui-THIRD-PARTY.txt - run scripts/gen-licenses.sh"
     install -m 0644 "$SRC/licenses/proton-drive-gui-THIRD-PARTY.txt" \
         "$appdir/usr/share/licenses/proton-drive-gui-THIRD-PARTY.txt"
+    install -m 0644 "$ROOT/LICENSE" \
+        "$appdir/usr/share/licenses/proton-drive-gui/LICENSE"
+    install -m 0644 "$ROOT/NOTICE" \
+        "$appdir/usr/share/licenses/proton-drive-gui/NOTICE"
 
     install -m 0644 "$BUILD/icon-256.png" "$appdir/proton-drive.png"
     install -m 0644 "$BUILD/icon-256.png" "$appdir/usr/share/icons/hicolor/256x256/apps/proton-drive.png"

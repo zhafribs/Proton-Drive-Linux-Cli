@@ -4,8 +4,8 @@
 # under, matching the option Rust itself takes. Dual-licensed crates that
 # also offer a GPL option (r-efi, self_cell) are therefore satisfied by
 # their permissive option here, which is exactly what
-# THIRD_PARTY_NOTICES.md states: no dependency puts the binary under a
-# copyleft licence.
+# THIRD_PARTY_NOTICES.md states: no dependency adds a copyleft obligation; the
+# project's own AGPL-3.0-or-later licence is in LICENSE/NOTICE.
 accepted = [
     "MIT",
     "Apache-2.0",
@@ -26,3 +26,8 @@ accepted = [
     "Unicode-DFS-2016",
     "Unicode-3.0",
 ]
+
+# The workspace crates are unpublished. Their own AGPL-3.0-or-later licence is
+# in LICENSE/NOTICE, not in this third-party aggregate.
+[private]
+ignore = true

@@ -1,3 +1,14 @@
+## 3.33.14 — 2026-12-10
+
+### Licence: AGPL-3.0-or-later
+
+- The GUI, engine, launcher and repository are now **AGPL-3.0-or-later** (was
+  MIT). The About panel, appdata, Cargo metadata and Nix package show the new
+  licence, and `NOTICE` explains the boundary.
+- **The bundled Proton Drive CLI is unchanged**: Proton AG's MIT binary, run as
+  a subprocess and not covered by this repository's AGPL.
+- Releases up to 3.33.13 remain available under MIT.
+
 ## 3.33.13 — 2026-11-25
 
 ### Wallpaper colours: any tool, applied immediately

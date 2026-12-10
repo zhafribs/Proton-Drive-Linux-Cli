@@ -4,6 +4,7 @@
   <name>Proton Drive</name>
   <summary>Sync and manage your Proton Drive - unofficial desktop app with the official CLI inside</summary>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
   <description>
     <p>
       Unofficial packaging of the official Proton Drive CLI published by

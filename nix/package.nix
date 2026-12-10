@@ -117,7 +117,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "Unofficial Proton Drive desktop for Linux (GUI + Rust sync engine)";
     homepage = "https://github.com/zhafribs/Proton-Drive-Linux-Cli";
-    license = lib.licenses.mit;
+    license = lib.licenses.agpl3Plus;
     platforms = builtins.attrNames sources.cli;
     mainProgram = "proton-drive-gui";
   };
