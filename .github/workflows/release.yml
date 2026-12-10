@@ -91,7 +91,7 @@ jobs:
       - name: Install lint and security tools
         uses: taiki-e/install-action@18101caa61cb89118e2ee749786f33c6d1f8a8cb # v2.90.9
         with:
-          tool: cargo-deny,cargo-audit,shellcheck
+          tool: cargo-deny@0.21.0,cargo-audit@0.22.2,shellcheck@0.11.0
 
       - name: Format
         run: cargo fmt --all -- --check
