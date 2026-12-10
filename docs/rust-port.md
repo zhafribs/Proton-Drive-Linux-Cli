@@ -1,7 +1,11 @@
 # Rust port of the sync engine
 
-Status: **Phase 1 landed** on branch `rust-engine`.
-`main` stays untouched; nothing here is pushed to GitHub.
+> Historical. The Rust port is complete; the shipped app is Rust-only. See
+> [ARCHITECTURE.md](ARCHITECTURE.md) and [SYNC.md](SYNC.md) for the current
+> design. References below to a Python fallback or an unmerged branch describe
+> the migration, not today's code.
+
+Status: **superseded** — kept for migration history.
 
 ## Goal
 
