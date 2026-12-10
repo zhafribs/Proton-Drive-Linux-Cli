@@ -1,0 +1,50 @@
+name: RPM smoke test
+
+# Post-publish check: install the released x86_64 RPM in a pinned Fedora
+# container and run the launcher. Adding this workflow does not trigger a
+# release (release.yml only watches its own path).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test
+        required: true
+        default: v0.9.0-gui3.33.15
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  fedora:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the released x86_64 RPM
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rpm"
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.x86_64.rpm' \
+            --dir "$RUNNER_TEMP/rpm"
+          ls -l "$RUNNER_TEMP/rpm"
+
+      - name: Install and run on Fedora 43
+        # Pinned image digest, not the moving fedora:43 tag.
+        run: |
+          docker run --rm -i \
+            -v "$RUNNER_TEMP/rpm:/rpms:ro" \
+            fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
+            bash -s <<'EOF'
+          set -euo pipefail
+          dnf install -y /rpms/*.x86_64.rpm
+          test -x /usr/bin/proton-drive
+          test -f /usr/lib/proton-drive/ProtonDrive.AppImage
+          test -f /usr/share/licenses/proton-drive/LICENSE
+          test -f /usr/share/licenses/proton-drive/NOTICE
+          APPIMAGE_EXTRACT_AND_RUN=1 proton-drive --version
+          APPIMAGE_EXTRACT_AND_RUN=1 proton-drive --help >/dev/null
+          EOF
