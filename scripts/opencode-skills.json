@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "comment": "Curated OpenCode skills for this repo. Installed by scripts/opencode-skills.sh into .opencode/skills-vendor (gitignored). Paths are relative to each repo's root; rev pins the commit.",
+  "repos": [
+    {
+      "name": "security-audit-skill",
+      "url": "https://github.com/cloudflare/security-audit-skill.git",
+      "rev": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+      "paths": ["skills/security-audit"]
+    },
+    {
+      "name": "superpowers",
+      "url": "https://github.com/obra/superpowers.git",
+      "rev": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "paths": [
+        "skills/brainstorming",
+        "skills/writing-plans",
+        "skills/systematic-debugging",
+        "skills/verification-before-completion"
+      ]
+    },
+    {
+      "name": "skills",
+      "url": "https://github.com/mattpocock/skills.git",
+      "rev": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "paths": [
+        "skills/engineering/tdd",
+        "skills/engineering/implement",
+        "skills/engineering/code-review",
+        "skills/engineering/pr",
+        "skills/engineering/improve-codebase-architecture",
+        "skills/engineering/research",
+        "skills/productivity/grilling",
+        "skills/productivity/handoff",
+        "skills/productivity/writing-for-agents"
+      ]
+    },
+    {
+      "name": "agent-skills",
+      "url": "https://github.com/addyosmani/agent-skills.git",
+      "rev": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "paths": [
+        "skills/security-and-hardening",
+        "skills/performance-optimization",
+        "skills/documentation-and-adrs"
+      ]
+    },
+    {
+      "name": "graphify",
+      "url": "https://github.com/Graphify-Labs/graphify.git",
+      "rev": "10e7522ede1b4ddd1421bdc6c710988dfe9bc35a",
+      "paths": ["skills/graphify"]
+    },
+    {
+      "name": "archify",
+      "url": "https://github.com/tt-a1i/archify.git",
+      "rev": "528adc47b50aae0bc4bf04fe1e6c1c3c465b6e45",
+      "paths": ["archify"]
+    },
+    {
+      "name": "humanizer",
+      "url": "https://github.com/blader/humanizer.git",
+      "rev": "a32f24407364c74c812b43c15926d638bee1e072",
+      "paths": ["."]
+    },
+    {
+      "name": "ECC",
+      "url": "https://github.com/affaan-m/ECC.git",
+      "rev": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "paths": [
+        "skills/git-workflow",
+        "skills/conventional-commit-review",
+        "skills/skill-scout"
+      ]
+    },
+    {
+      "name": "caveman",
+      "url": "https://github.com/JuliusBrussee/caveman.git",
+      "rev": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+      "paths": ["skills/investigate-first", "skills/surgical-patch"]
+    },
+    {
+      "name": "ui-ux-pro-max-skill",
+      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+      "rev": "7a2be2524d438f1b9518172cdefcafde63d8ef9a",
+      "paths": [".claude/skills/ui-ux-pro-max"]
+    }
+  ]
+}

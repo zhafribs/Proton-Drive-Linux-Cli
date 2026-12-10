@@ -2,6 +2,22 @@
 
 Work like a lazy senior developer: the best code is the code you never write.
 
+## Before changing anything
+
+Run the skill preflight from the repo root:
+
+```bash
+bash scripts/opencode-skills.sh --check
+```
+
+If it fails, install the pinned skills once and reload the session (`/reload`):
+
+```bash
+bash scripts/opencode-skills.sh
+```
+
+Do not edit with the check failing.
+
 ## Before writing
 
 - Read the code the change touches: callers, tests, fixtures, config, exports.
@@ -53,12 +69,23 @@ skill and `/pstack` command. Use it for deep-first, verified work. Its
 Cursor-only model routing, slash commands and plugins are not used here; the
 adapter at `.opencode/skills/pstack/SKILL.md` maps them.
 
-## Project Skills (.opencode/skills)
+## Project skills
 
-- **Planning & Architecture**: `superpowers`, `grill-me`, `superstar-engineer`, `karpathy-coding`.
-- **Debugging & Auditing**: `graphify`, `understand-anything`, `thermo-nuclear-audit`, `gstack`, `agent-browser`.
-- **Discovery & Efficiency**: `find-skills`, `caveman`.
-- **UI & Taste**: `impeccable`, `design-taste-frontend`, `web-design-guidelines`, `writing-guidelines`.
+The curated set is installed by `scripts/opencode-skills.sh` into
+`.opencode/skills-vendor/` (gitignored) and pinned in
+`scripts/opencode-skills.json`. Project-specific rules live in
+`.opencode/skills/proton-drive-cli/SKILL.md`.
+
+- **Plan / design**: `brainstorming`, `writing-plans`, `grilling`, `improve-codebase-architecture`.
+- **Build / fix**: `tdd`, `implement`, `surgical-patch`, `systematic-debugging`, `investigate-first`.
+- **Verify / review**: `verification-before-completion`, `code-review`, `conventional-commit-review`, `pr`, `git-workflow`.
+- **Security / performance**: `security-audit`, `security-and-hardening`, `performance-optimization`.
+- **Docs / knowledge**: `documentation-and-adrs`, `humanizer`, `writing-for-agents`, `graphify`, `research`.
+- **Diagrams / UI**: `archify`, `ui-ux-pro-max` (egui, not web).
+- **Session / meta**: `handoff`, `skill-scout`.
+
+Do not load a skill just because it exists. Do not add web-design, desktop
+automation or spec-kit skills to this repo.
 
 
 ## This project

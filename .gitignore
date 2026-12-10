@@ -23,3 +23,6 @@ gui/target/
 
 # graphify generated artifacts
 graphify-out/
+
+# OpenCode skills installed by scripts/opencode-skills.sh (pinned, sparse)
+.opencode/skills-vendor/
