@@ -139,10 +139,10 @@ for line in "${PLAN[@]}"; do
     id="$(skill_id "$path" "$name")"
     target="$REPOS/$name/$path"
     [ "$path" = "." ] && target="$REPOS/$name"
-    rm -rf "$LINKS/$id"
+    rm -rf "${LINKS:?}/${id:?}"
     mkdir -p "$LINKS/$id"
     cp -a "$target/." "$LINKS/$id/"
-    rm -rf "$LINKS/$id/.git"
+    rm -rf "${LINKS:?}/${id:?}/.git"
     [ -f "$LINKS/$id/SKILL.md" ] || die "installed skill has no SKILL.md: $id"
   done
 done

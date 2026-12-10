@@ -15,6 +15,7 @@ fixture() {
     mkdir -p "$root/gui/src" "$root/build/ProtonDrive-CLI.AppDir/usr/bin" \
              "$root/build/ProtonDrive-CLI.AppDir/usr/share/applications" \
              "$root/build/ProtonDrive-CLI.AppDir/usr/share/metainfo" \
+             "$root/build/ProtonDrive-CLI.AppDir/usr/share/licenses/proton-drive-gui" \
              "$root/dist"
     printf 'VERSION=1.2.3\nRELEASE_DATE=2026-01-01\n' > "$root/upstream.lock"
     printf 'pub const GUI_VERSION: &str = "9.9.9";\n' > "$root/gui/src/main.rs"
@@ -49,6 +50,8 @@ EOF
   <releases><release version="9.9.9" date="$(date -u +%F)"/></releases>
 </component>
 EOF
+    printf 'license\n' > "$root/build/ProtonDrive-CLI.AppDir/usr/share/licenses/proton-drive-gui/LICENSE"
+    printf 'notice\n' > "$root/build/ProtonDrive-CLI.AppDir/usr/share/licenses/proton-drive-gui/NOTICE"
     printf 'appimage-bytes\n' > "$root/dist/ProtonDrive-CLI-1.2.3-GUI-9.9.9-x86_64.AppImage"
     ( cd "$root/dist" && sha256sum ProtonDrive-CLI-1.2.3-GUI-9.9.9-x86_64.AppImage > SHA256SUMS )
     # A throwaway signing key: the gate only needs a valid signature.
