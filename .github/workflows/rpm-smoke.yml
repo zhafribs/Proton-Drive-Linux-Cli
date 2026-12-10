@@ -50,8 +50,10 @@ jobs:
           test -f /usr/share/licenses/proton-drive/LICENSE
           test -f /usr/share/licenses/proton-drive/NOTICE
           appimage="$(find /rpms -maxdepth 1 -name 'ProtonDrive-CLI-*-x86_64.AppImage' -print -quit)"
-          cmp /usr/lib/proton-drive/ProtonDrive.AppImage "$appimage"
-          echo "installed AppImage matches the release asset"
+          installed_sha="$(sha256sum /usr/lib/proton-drive/ProtonDrive.AppImage | cut -d' ' -f1)"
+          released_sha="$(sha256sum "$appimage" | cut -d' ' -f1)"
+          test "$installed_sha" = "$released_sha"
+          echo "installed AppImage matches the release asset ($installed_sha)"
           APPIMAGE_EXTRACT_AND_RUN=1 proton-drive --version
           APPIMAGE_EXTRACT_AND_RUN=1 proton-drive --help >/dev/null
           EOF
