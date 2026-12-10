@@ -1,0 +1,49 @@
+# cargo-deny configuration.
+#
+# Licences: allow what the shipped dependency graph actually uses and what the
+# project itself is (AGPL-3.0-or-later). Anything else fails.
+# Advisories: fail on vulnerabilities and yanked crates; warn on unmaintained
+# crates so a known zbus-family warning does not block a release.
+
+[graph]
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+unmaintained = "workspace"
+# chrono is unmaintained upstream; migrating to jiff/time is a separate change.
+ignore = ["RUSTSEC-2026-0543"]
+
+[licenses]
+version = 2
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "Unlicense",
+  "BSL-1.0",
+  "MPL-2.0",
+  "CDLA-Permissive-2.0",
+  "OFL-1.1",
+  "Ubuntu-font-1.0",
+  "Unicode-DFS-2016",
+  "Unicode-3.0",
+  "AGPL-3.0-or-later",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

@@ -156,7 +156,8 @@ fetch_runtime() {
 }
 
 fetch_payload() {
-    local platform="$1" out="$DOWNLOAD/proton-drive-${VERSION}-${platform}"
+    local platform="$1"
+    local out="$DOWNLOAD/proton-drive-${VERSION}-${platform}"
     mkdir -p "$DOWNLOAD"
     local expected="${UPSTREAM_SHA512[$platform]}"
     if [ -f "$out" ] && ! echo "$expected  $out" | sha512sum -c - >/dev/null 2>&1; then
