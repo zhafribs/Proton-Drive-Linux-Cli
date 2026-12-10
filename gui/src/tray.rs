@@ -223,7 +223,11 @@ impl AppTray {
     }
 }
 
-fn item(label: impl Into<String>, tx: &Sender<Back>, msg: Back) -> ksni::menu::StandardItem<AppTray> {
+fn item(
+    label: impl Into<String>,
+    tx: &Sender<Back>,
+    msg: Back,
+) -> ksni::menu::StandardItem<AppTray> {
     let tx = tx.clone();
     ksni::menu::StandardItem {
         label: label.into(),

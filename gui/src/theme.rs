@@ -59,11 +59,14 @@ pub fn file_kind(name: &str) -> FileKind {
         return FileKind::Other;
     };
     const DOCS: &[&str] = &[
-        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "odt", "ods",
-        "rtf",
+        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "odt", "ods", "rtf",
     ];
-    const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "heic", "svg", "bmp", "tif", "tiff"];
-    const MEDIA: &[&str] = &["mp4", "mkv", "webm", "mov", "avi", "mp3", "wav", "flac", "m4a", "ogg"];
+    const IMAGES: &[&str] = &[
+        "jpg", "jpeg", "png", "gif", "webp", "heic", "svg", "bmp", "tif", "tiff",
+    ];
+    const MEDIA: &[&str] = &[
+        "mp4", "mkv", "webm", "mov", "avi", "mp3", "wav", "flac", "m4a", "ogg",
+    ];
     const ARCHIVES: &[&str] = &["zip", "7z", "rar", "tar", "gz", "xz", "zst", "bz2"];
     if DOCS.iter().any(|e| ext.eq_ignore_ascii_case(e)) {
         FileKind::Document
@@ -84,16 +87,32 @@ pub fn file_color(name: &str, visuals: &egui::Visuals) -> egui::Color32 {
     let dark = visuals.dark_mode;
     match file_kind(name) {
         FileKind::Document => {
-            if dark { FILE_DOC_DARK } else { FILE_DOC_LIGHT }
+            if dark {
+                FILE_DOC_DARK
+            } else {
+                FILE_DOC_LIGHT
+            }
         }
         FileKind::Image => {
-            if dark { FILE_IMAGE_DARK } else { FILE_IMAGE_LIGHT }
+            if dark {
+                FILE_IMAGE_DARK
+            } else {
+                FILE_IMAGE_LIGHT
+            }
         }
         FileKind::Media => {
-            if dark { FILE_MEDIA_DARK } else { FILE_MEDIA_LIGHT }
+            if dark {
+                FILE_MEDIA_DARK
+            } else {
+                FILE_MEDIA_LIGHT
+            }
         }
         FileKind::Archive => {
-            if dark { FILE_ARCHIVE_DARK } else { FILE_ARCHIVE_LIGHT }
+            if dark {
+                FILE_ARCHIVE_DARK
+            } else {
+                FILE_ARCHIVE_LIGHT
+            }
         }
         FileKind::Other => muted(visuals),
     }
@@ -222,8 +241,7 @@ impl Mode {
         self.faint = mix(self.surface, self.ink, 0.05);
         self.hover = mix(self.surface, self.ink, 0.09);
         self.border = mix(self.surface, self.ink, 0.16);
-        self.control_border =
-            ensure_contrast(mix(self.surface, self.ink, 0.40), self.surface, 3.0);
+        self.control_border = ensure_contrast(mix(self.surface, self.ink, 0.40), self.surface, 3.0);
         self
     }
 
@@ -493,7 +511,6 @@ pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
         .shadow(card_shadow(ui.visuals()))
         .inner_margin(egui::Margin::symmetric(20, 18))
 }
-
 
 /// Orb/dot color per status key.
 pub fn status_color(key: &str, visuals: &egui::Visuals) -> egui::Color32 {
@@ -805,7 +822,11 @@ mod tests {
     fn system_palette_stays_readable() {
         for dark in [true, false] {
             let p = Palette::from_system(&wallpaper(dark));
-            let (m, other) = if dark { (p.dark, p.light) } else { (p.light, p.dark) };
+            let (m, other) = if dark {
+                (p.dark, p.light)
+            } else {
+                (p.light, p.dark)
+            };
             assert!(p.system);
             assert_eq!(m.page, wallpaper(dark).page);
             // The mode the wallpaper did not describe keeps the Proton look.

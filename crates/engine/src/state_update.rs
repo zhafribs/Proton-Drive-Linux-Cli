@@ -84,9 +84,7 @@ pub fn refresh_state(
                 // fresh local after a download; otherwise keep the plan-time
                 // view so a mid-cycle edit is not stamped as synced
                 if downloaded.contains(rel) {
-                    if let Some((mtime_ns, size)) = downloaded_fp
-                        .and_then(|fp| fp.get(rel))
-                    {
+                    if let Some((mtime_ns, size)) = downloaded_fp.and_then(|fp| fp.get(rel)) {
                         // The bytes we placed, not a later rescan: an edit
                         // between the download and the rescan must stay visible
                         // as local_changed on the next cycle.
@@ -118,11 +116,12 @@ pub fn refresh_state(
         let mut entry = StateEntry::default();
         let mut has_entry = false;
         if let Some(local_node) = local_node
-            && local_node.is_file() {
-                entry.l_mtime_ns = local_node.mtime_ns();
-                entry.l_size = local_node.size();
-                has_entry = true;
-            }
+            && local_node.is_file()
+        {
+            entry.l_mtime_ns = local_node.mtime_ns();
+            entry.l_size = local_node.size();
+            has_entry = true;
+        }
         if let Some(remote_node) = remote_node {
             entry.r_mtime = remote_node.mtime.clone();
             entry.r_uid = remote_node.uid.clone();
@@ -265,10 +264,7 @@ mod tests {
             "edit.txt".to_string(),
             st(Some((3, 1)), Some(("2026-01-01T00:00:00Z", "u1"))),
         )]);
-        let remote = BTreeMap::from([(
-            "edit.txt".into(),
-            rfile("u1", "2026-01-01T00:00:00Z", 3),
-        )]);
+        let remote = BTreeMap::from([("edit.txt".into(), rfile("u1", "2026-01-01T00:00:00Z", 3))]);
         let local = BTreeMap::from([("edit.txt".into(), lfile(2, 4))]);
         let failed = BTreeSet::new();
         let acted = BTreeSet::new();
@@ -281,10 +277,7 @@ mod tests {
 
     #[test]
     fn deletes_on_keeps_vanished_side_for_a_retry() {
-        let old = BTreeMap::from([(
-            "a".to_string(),
-            st(Some((3, 1)), Some(("R", "u"))),
-        )]);
+        let old = BTreeMap::from([("a".to_string(), st(Some((3, 1)), Some(("R", "u"))))]);
         let remote = BTreeMap::from([("a".into(), rfile("u", "R", 3))]);
         let failed = BTreeSet::new();
         let acted = BTreeSet::new();
@@ -301,10 +294,7 @@ mod tests {
 
     #[test]
     fn deletes_off_nulls_the_vanished_side() {
-        let old = BTreeMap::from([(
-            "a".to_string(),
-            st(Some((3, 1)), Some(("R", "u"))),
-        )]);
+        let old = BTreeMap::from([("a".to_string(), st(Some((3, 1)), Some(("R", "u"))))]);
         let remote = BTreeMap::from([("a".into(), rfile("u", "R", 3))]);
         let failed = BTreeSet::new();
         let acted = BTreeSet::new();

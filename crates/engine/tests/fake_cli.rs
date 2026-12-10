@@ -42,7 +42,11 @@ fn dry_run_plans_upload_against_fake_cli() {
         .env("PROTON_GUI_VERSION", "test")
         .output()
         .expect("engine runs");
-    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let text = String::from_utf8_lossy(&out.stdout);
     let plan: serde_json::Value = serde_json::from_str(&text).expect("plan is JSON");
     let actions = plan["actions"].as_array().expect("actions array");
@@ -110,7 +114,11 @@ fn a_full_check_request_forces_a_walk() {
             .env("PROTON_GUI_VERSION", "test")
             .output()
             .expect("engine runs");
-        assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+        assert!(
+            out.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         let calls = fs::read_to_string(&log)
             .unwrap_or_default()
             .lines()
@@ -126,12 +134,11 @@ fn a_full_check_request_forces_a_walk() {
 
     let request = state.join("proton-sync/audit-request");
     fs::write(&request, b"").unwrap();
-    assert_eq!(
-        cycle(),
-        2,
-        "\"Run full check now\" must list every folder"
+    assert_eq!(cycle(), 2, "\"Run full check now\" must list every folder");
+    assert!(
+        !request.exists(),
+        "the engine consumes the request it acted on"
     );
-    assert!(!request.exists(), "the engine consumes the request it acted on");
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -338,11 +345,7 @@ fn conflict_keeps_local_bytes_and_saves_the_remote_copy() {
     let copy = fs::read_dir(&local)
         .unwrap()
         .flatten()
-        .find(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .starts_with("a (conflict ")
-        })
+        .find(|e| e.file_name().to_string_lossy().starts_with("a (conflict "))
         .expect("a conflict copy must exist");
     assert_eq!(fs::read(copy.path()).unwrap(), b"cloud!");
     let _ = fs::remove_dir_all(&dir);
@@ -429,11 +432,13 @@ fn failed_conflict_download_skips_the_upload() {
         "a failed conflict copy must not upload: {:?}",
         fs::read_to_string(dir.join("upload.log")).ok()
     );
-    let copy = fs::read_dir(&local).unwrap().flatten().find(|e| {
-        e.file_name()
-            .to_string_lossy()
-            .starts_with("a (conflict ")
-    });
-    assert!(copy.is_none(), "no conflict copy should be left half-written");
+    let copy = fs::read_dir(&local)
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().to_string_lossy().starts_with("a (conflict "));
+    assert!(
+        copy.is_none(),
+        "no conflict copy should be left half-written"
+    );
     let _ = fs::remove_dir_all(&dir);
 }

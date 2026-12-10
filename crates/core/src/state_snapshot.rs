@@ -88,18 +88,13 @@ fn sanitize_reason(reason: &str) -> String {
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("creating {}: {e}", parent.display()))?;
+        fs::create_dir_all(parent).map_err(|e| format!("creating {}: {e}", parent.display()))?;
     }
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp = path.with_file_name(format!(
-        ".snapshot.{}.{}.tmp",
-        std::process::id(),
-        stamp
-    ));
+    let tmp = path.with_file_name(format!(".snapshot.{}.{}.tmp", std::process::id(), stamp));
     let result = (|| -> Result<(), String> {
         let mut file = OpenOptions::new()
             .write(true)
@@ -162,8 +157,8 @@ pub fn create(state_dir: &Path, reason: &str) -> Result<Option<SnapshotInfo>, St
     };
     // One line of metadata, then the raw state JSON. Keeping the metadata
     // on a single line makes the first newline an unambiguous separator.
-    let meta_bytes = serde_json::to_vec(&meta)
-        .map_err(|e| format!("encoding snapshot metadata: {e}"))?;
+    let meta_bytes =
+        serde_json::to_vec(&meta).map_err(|e| format!("encoding snapshot metadata: {e}"))?;
     let mut payload = meta_bytes;
     payload.push(b'\n');
     payload.extend_from_slice(&bytes);
@@ -408,10 +403,7 @@ mod tests {
         write_state(&dir, "two");
         restore(&dir, &list(&dir)[0]).unwrap();
         let restored = state::read(&dir.join("state.json"));
-        assert_eq!(
-            restored["a.txt"].r_mtime.as_deref(),
-            Some("one")
-        );
+        assert_eq!(restored["a.txt"].r_mtime.as_deref(), Some("one"));
         // The pre-restore state is itself a snapshot.
         assert!(list(&dir).iter().any(|s| s.reason == "pre-restore"));
         assert!(list(&dir).iter().all(|s| s.roots_match));

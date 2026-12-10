@@ -1,8 +1,8 @@
 //! Shared visual pieces: cards, toggles, buttons, the animated status orb,
 //! avatars, and the activity/recent rows.
 
-use crate::i18n::{TrUi, rt};
 use crate::i18n::t;
+use crate::i18n::{TrUi, rt};
 use crate::journal::{ChangeRow, Dir};
 use crate::theme;
 use eframe::egui;
@@ -18,9 +18,7 @@ pub fn card(ui: &mut egui::Ui, title: Option<&str>, add: impl FnOnce(&mut egui::
         ui.set_min_width(ui.available_width());
         if let Some(t) = title.as_deref() {
             let heading = ui.label(rt(t).strong().size(15.0));
-            heading.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Heading, true, t)
-            });
+            heading.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Heading, true, t));
             ui.add_space(10.0);
         }
         add(ui);
@@ -53,7 +51,6 @@ pub fn scroll_focused_into_view(ui: &egui::Ui) {
     }
 }
 
-
 /// One compact metric card (label, large value, context line). Shared by
 /// Home and Photos so their summary rows look identical.
 pub fn metric(ui: &mut egui::Ui, label: &str, value: &str, sub: &str) {
@@ -69,11 +66,8 @@ pub fn metric(ui: &mut egui::Ui, label: &str, value: &str, sub: &str) {
         } else {
             23.0
         };
-        ui.add(
-            egui::Label::new(rt(value).strong().size(value_size))
-                .truncate(),
-        )
-        .on_hover_text(value);
+        ui.add(egui::Label::new(rt(value).strong().size(value_size)).truncate())
+            .on_hover_text(value);
         ui.label(rt(&sub).size(11.0).weak());
     });
 }
@@ -94,11 +88,7 @@ pub fn status_pill(ui: &mut egui::Ui, key: &str, label: &str) {
             // the same font the label paints with.
             let text_w = ui
                 .painter()
-                .layout_no_wrap(
-                    label.clone(),
-                    egui::FontId::proportional(11.5),
-                    text,
-                )
+                .layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), text)
                 .size()
                 .x;
             let content_w = 7.0 + 5.0 + text_w + 2.0;
@@ -107,13 +97,10 @@ pub fn status_pill(ui: &mut egui::Ui, key: &str, label: &str) {
                 egui::Layout::left_to_right(egui::Align::Center),
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
-                    let (rect, _) = ui.allocate_exact_size(
-                        egui::vec2(7.0, 7.0),
-                        egui::Sense::hover(),
-                    );
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(7.0, 7.0), egui::Sense::hover());
                     ui.painter().circle_filled(rect.center(), 3.5, color);
-                    let resp =
-                        ui.label(rt(&label).size(11.5).color(text));
+                    let resp = ui.label(rt(&label).size(11.5).color(text));
                     resp.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::Role::Status, true, &label)
                     });
@@ -141,11 +128,7 @@ pub fn primary_button_hint(ui: &mut egui::Ui, text: &str, hint: &str) -> bool {
     primary_button_hint_response(ui, &text, hint).clicked()
 }
 
-pub fn primary_button_hint_response(
-    ui: &mut egui::Ui,
-    text: &str,
-    hint: &str,
-) -> egui::Response {
+pub fn primary_button_hint_response(ui: &mut egui::Ui, text: &str, hint: &str) -> egui::Response {
     let response = ui.add(
         egui::Button::new(rt(text).color(theme::on_accent(ui.visuals())))
             .fill(theme::accent(ui.visuals()))
@@ -175,9 +158,7 @@ pub fn primary_button_full(ui: &mut egui::Ui, text: &str) -> bool {
     let text = t(text);
     let (rect, response) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 34.0), egui::Sense::click());
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &text)
-    });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &text));
     let radius = theme::pill();
     let accent = theme::accent(ui.visuals());
     let fill = if response.hovered() {
@@ -206,9 +187,7 @@ pub fn primary_button_full(ui: &mut egui::Ui, text: &str) -> bool {
     }
     response.clicked()
         || (response.has_focus()
-            && ui.input(|i| {
-                i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)
-            }))
+            && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)))
 }
 
 /// Round identity avatar: accent disc, cyan cap and the initial.
@@ -272,14 +251,9 @@ pub fn busy_spinner(ui: &mut egui::Ui, animate: bool) {
     if animate {
         ui.spinner();
     } else {
-        let (rect, resp) =
-            ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::Role::ProgressIndicator,
-                ui.is_enabled(),
-                "Working",
-            )
+            egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, ui.is_enabled(), "Working")
         });
         ui.painter().circle_stroke(
             rect.center(),
@@ -312,16 +286,12 @@ pub fn status_orb(ui: &mut egui::Ui, status: &str, animate: bool) {
 
     // Flat status disc: a soft tone of the state colour with a single ring.
     // No glow or glass; the glyph carries the meaning.
-    painter.circle_filled(c, r, color.gamma_multiply(if ui.visuals().dark_mode {
-        0.18
-    } else {
-        0.10
-    }));
-    painter.circle_stroke(
+    painter.circle_filled(
         c,
         r,
-        egui::Stroke::new(1.0, color.gamma_multiply(0.35)),
+        color.gamma_multiply(if ui.visuals().dark_mode { 0.18 } else { 0.10 }),
     );
+    painter.circle_stroke(c, r, egui::Stroke::new(1.0, color.gamma_multiply(0.35)));
 
     let t = if animate {
         ui.ctx().input(|i| i.time) as f32
@@ -438,7 +408,11 @@ pub fn status_orb(ui: &mut egui::Ui, status: &str, animate: bool) {
             let body =
                 egui::Rect::from_center_size(c + egui::vec2(0.0, 5.0), egui::vec2(18.0, 13.0));
             painter.rect_filled(body, egui::CornerRadius::same(3), white);
-            painter.circle_filled(c + egui::vec2(0.0, 4.0), 2.4, theme::glass_fill(ui.visuals()));
+            painter.circle_filled(
+                c + egui::vec2(0.0, 4.0),
+                2.4,
+                theme::glass_fill(ui.visuals()),
+            );
         }
         "engine_stopped" => {
             // Power symbol: the engine is not running.
@@ -525,9 +499,7 @@ pub fn move_row_compact(ui: &mut egui::Ui, row: &ChangeRow, when: &str) {
             .max_rect(name_rect)
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
-    let name = name_ui.add(
-        egui::Label::new(rt(row.name.clone()).strong().size(13.5)).truncate(),
-    );
+    let name = name_ui.add(egui::Label::new(rt(row.name.clone()).strong().size(13.5)).truncate());
     name.on_hover_text(row.rel.clone());
 
     ui.painter().text(
@@ -578,9 +550,7 @@ pub fn move_row(ui: &mut egui::Ui, row: &ChangeRow, parent: &str, when: &str) {
             .layout(egui::Layout::top_down(egui::Align::LEFT)),
     );
     text_ui.set_max_width(text_rect.width());
-    let name = text_ui.add(
-        egui::Label::new(rt(row.name.clone()).strong().size(14.0)).truncate(),
-    );
+    let name = text_ui.add(egui::Label::new(rt(row.name.clone()).strong().size(14.0)).truncate());
     name.on_hover_text(row.rel.clone());
     let mut meta = row.label().to_string();
     if !parent.is_empty() {
@@ -820,9 +790,7 @@ pub fn nav_row(ui: &mut egui::Ui, icon: NavIcon, label: &str, selected: bool) ->
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::ListItem, ui.is_enabled(), &label)
-    });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ListItem, ui.is_enabled(), &label));
     ui.ctx()
         .accesskit_node_builder(resp.id, |n| n.set_selected(selected));
     if resp.gained_focus() {
@@ -872,9 +840,7 @@ pub fn nav_row(ui: &mut egui::Ui, icon: NavIcon, label: &str, selected: bool) ->
     );
     resp.clicked()
         || (resp.has_focus()
-            && ui.input(|i| {
-                i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)
-            }))
+            && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)))
 }
 
 /// Toolbar glyphs for the files view (refresh ring + the two arrows),

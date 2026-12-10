@@ -1,7 +1,7 @@
 //! About: product identity, versions, updates, details, credits and legal.
 
-use crate::i18n::{rt, t, TrUi};
 use super::{AppCtx, Toast, UpdateUi, recovery::RecoveryState, widgets};
+use crate::i18n::{TrUi, rt, t};
 use crate::paths::{RELEASE_PAGE, REPO_URL};
 use crate::{GUI_VERSION, theme, util};
 use eframe::egui;
@@ -117,9 +117,7 @@ pub fn draw(app: &mut AboutView, ui: &mut egui::Ui) {
 fn page_head(app: &mut AboutView, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         let title = ui.label(rt("About").strong().size(24.0));
-        title.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Heading, true, "About")
-        });
+        title.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Heading, true, "About"));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.allocate_ui_with_layout(
                 egui::vec2(300.0, 30.0),
@@ -160,15 +158,11 @@ fn hero(app: &AboutView, ui: &mut egui::Ui) {
                 egui::Layout::top_down(egui::Align::LEFT),
                 |ui| {
                     ui.set_min_width(text_w);
-                    ui.label(
-                        rt("Proton Drive for Linux")
-                            .strong()
-                            .size(24.0),
-                    );
+                    ui.label(rt("Proton Drive for Linux").strong().size(24.0));
                     ui.label(
                         rt("Community edition \u{b7} an unofficial desktop client")
-                        .size(12.5)
-                        .weak(),
+                            .size(12.5)
+                            .weak(),
                     );
                     ui.add_space(6.0);
                     tags(ui);
@@ -183,9 +177,11 @@ fn hero(app: &AboutView, ui: &mut egui::Ui) {
         ui.add_space(10.0);
         ui.add(
             egui::Label::new(
-                rt(t("A native Linux home for your Proton Drive: two-way folder sync, a \
+                rt(t(
+                    "A native Linux home for your Proton Drive: two-way folder sync, a \
                      cloud file manager and a photo timeline, built on Proton's official \
-                     command-line tool. Encryption happens on your device."))
+                     command-line tool. Encryption happens on your device.",
+                ))
                 .size(12.5)
                 .weak(),
             )
@@ -206,9 +202,7 @@ fn tags(ui: &mut egui::Ui) {
                     // tags, never inside "AppImage" or "AGPL-3.0".
                     ui.add(
                         egui::Label::new(
-                            rt(text)
-                                .size(10.5)
-                                .color(theme::accent_text(ui.visuals())),
+                            rt(text).size(10.5).color(theme::accent_text(ui.visuals())),
                         )
                         .extend(),
                     );
@@ -226,11 +220,7 @@ fn update_state(app: &AboutView) -> (&'static str, &'static str) {
     )
 }
 
-fn update_state_for(
-    checking: bool,
-    has_update: bool,
-    label: &str,
-) -> (&'static str, &'static str) {
+fn update_state_for(checking: bool, has_update: bool, label: &str) -> (&'static str, &'static str) {
     let lower = label.to_ascii_lowercase();
     let failed = lower.contains("failed")
         || lower.contains("could not")
@@ -256,7 +246,8 @@ fn update_pill(app: &AboutView, ui: &mut egui::Ui) {
 
 fn cli_version(app: &AboutView) -> String {
     cli_version_from(
-        app.ctx.identity
+        app.ctx
+            .identity
             .as_ref()
             .map(|i| i.version.as_str())
             .unwrap_or(""),
@@ -272,9 +263,8 @@ fn cli_version_from(raw: &str) -> String {
         .find_map(|part| {
             let candidate = part.rsplit_once('@').map(|(_, v)| v).unwrap_or(part);
             let candidate = candidate.trim_matches(|c: char| !c.is_ascii_digit() && c != '.');
-            (candidate.starts_with(|c: char| c.is_ascii_digit())
-                && candidate.contains('.'))
-            .then_some(candidate)
+            (candidate.starts_with(|c: char| c.is_ascii_digit()) && candidate.contains('.'))
+                .then_some(candidate)
         })
         .unwrap_or("");
     let version = util::strip_build_suffix(token);
@@ -337,11 +327,7 @@ fn equal_body_height(ui: &egui::Ui, column_w: f32) -> f32 {
         .map(|(title, body)| {
             let title_h = ui
                 .painter()
-                .layout_no_wrap(
-                    title.to_string(),
-                    egui::FontId::proportional(13.5),
-                    color,
-                )
+                .layout_no_wrap(title.to_string(), egui::FontId::proportional(13.5), color)
                 .size()
                 .y;
             let body_h = ui
@@ -397,8 +383,7 @@ fn what_it_does(ui: &mut egui::Ui, min_body: Option<f32>) {
 fn feature(ui: &mut egui::Ui, icon: widgets::NavIcon, title: &str, body: &str) {
     ui.horizontal_top(|ui| {
         let accent = theme::accent(ui.visuals());
-        let (rect, _) =
-            ui.allocate_exact_size(egui::vec2(32.0, 32.0), egui::Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), egui::Sense::hover());
         ui.painter()
             .circle_filled(rect.center(), 16.0, accent.gamma_multiply(0.10));
         widgets::nav_icon(
@@ -471,10 +456,7 @@ fn updates(app: &mut AboutView, ui: &mut egui::Ui) {
             }
             if has_update
                 && ui
-                    .add_enabled(
-                        !downloading,
-                        egui::Button::new(t("Download and restart")),
-                    )
+                    .add_enabled(!downloading, egui::Button::new(t("Download and restart")))
                     .clicked()
             {
                 app.action_download_update();
@@ -491,87 +473,84 @@ fn updates(app: &mut AboutView, ui: &mut egui::Ui) {
 
 fn details(app: &mut AboutView, ui: &mut egui::Ui) {
     widgets::card(ui, None, |ui| {
-        egui::CollapsingHeader::new(
-            rt("Technical details").strong().size(13.5),
-        )
-        .id_salt("about-details")
-        .show(ui, |ui| {
-            let cli = cli_version(app);
-            let engine = app.ctx.health
-                .build
-                .clone()
-                .unwrap_or_else(|| GUI_VERSION.to_string());
-            let install = if app.ctx.paths.appimage.is_some() {
-                "AppImage"
-            } else {
-                "Development build"
-            };
-            let conf = short_home(&app.ctx.paths.conf_file);
-            let conf_full = app.ctx.paths.conf_file.display().to_string();
-            let state = short_home(&app.ctx.paths.state_dir);
-            let state_full = app.ctx.paths.state_dir.display().to_string();
-
-            detail_row(ui, "GUI", GUI_VERSION, None);
-            detail_row(ui, "Proton CLI", &cli, None);
-            detail_row(ui, "Engine", &engine, None);
-            detail_row(ui, "Install", install, None);
-            detail_row(ui, "Configuration", &conf, Some(&conf_full));
-            detail_row(ui, "State", &state, Some(&state_full));
-            if !app.recovery.check_loaded {
-                app.recovery.last_check =
-                    super::recovery::load_check(&app.ctx.paths.state_dir);
-                app.recovery.check_loaded = true;
-            }
-            let (check, check_detail) = match &app.recovery.last_check {
-                Some(result) => {
-                    let when = chrono::DateTime::<chrono::Utc>::from_timestamp(
-                        result.ts as i64,
-                        0,
-                    )
-                    .map(|d| d.format("%Y-%m-%d %H:%M UTC").to_string())
-                    .unwrap_or_else(|| "unknown time".into());
-                    (
-                        if result.ok {
-                            "passed"
-                        } else {
-                            "needs attention"
-                        },
-                        format!(
-                            "{when} \u{b7} {}\n{}",
-                            result.summary,
-                            result.details.join("\n")
-                        ),
-                    )
-                }
-                None => (
-                    "not run",
-                    "Run it from Recovery \u{2192} State snapshots.".to_string(),
-                ),
-            };
-            detail_row(ui, "Recovery check", check, Some(&check_detail));
-            ui.add_space(8.0);
-            if ui.tbutton("Copy diagnostics").clicked() {
-                let h = &app.ctx.health;
-                let err = h.error.as_deref().unwrap_or("");
-                let failure = if err.is_empty() {
-                    "none"
-                } else if crate::health::is_network_error(err) {
-                    "network"
-                } else if crate::health::is_login_error(err) {
-                    "session"
+        egui::CollapsingHeader::new(rt("Technical details").strong().size(13.5))
+            .id_salt("about-details")
+            .show(ui, |ui| {
+                let cli = cli_version(app);
+                let engine = app
+                    .ctx
+                    .health
+                    .build
+                    .clone()
+                    .unwrap_or_else(|| GUI_VERSION.to_string());
+                let install = if app.ctx.paths.appimage.is_some() {
+                    "AppImage"
                 } else {
-                    "other"
+                    "Development build"
                 };
-                let log: Vec<&str> = app
-                    .log_lines
-                    .iter()
-                    .rev()
-                    .take(40)
-                    .rev()
-                    .map(String::as_str)
-                    .collect();
-                let text = format!(
-                    "Proton Drive for Linux {GUI_VERSION}\n\
+                let conf = short_home(&app.ctx.paths.conf_file);
+                let conf_full = app.ctx.paths.conf_file.display().to_string();
+                let state = short_home(&app.ctx.paths.state_dir);
+                let state_full = app.ctx.paths.state_dir.display().to_string();
+
+                detail_row(ui, "GUI", GUI_VERSION, None);
+                detail_row(ui, "Proton CLI", &cli, None);
+                detail_row(ui, "Engine", &engine, None);
+                detail_row(ui, "Install", install, None);
+                detail_row(ui, "Configuration", &conf, Some(&conf_full));
+                detail_row(ui, "State", &state, Some(&state_full));
+                if !app.recovery.check_loaded {
+                    app.recovery.last_check = super::recovery::load_check(&app.ctx.paths.state_dir);
+                    app.recovery.check_loaded = true;
+                }
+                let (check, check_detail) = match &app.recovery.last_check {
+                    Some(result) => {
+                        let when =
+                            chrono::DateTime::<chrono::Utc>::from_timestamp(result.ts as i64, 0)
+                                .map(|d| d.format("%Y-%m-%d %H:%M UTC").to_string())
+                                .unwrap_or_else(|| "unknown time".into());
+                        (
+                            if result.ok {
+                                "passed"
+                            } else {
+                                "needs attention"
+                            },
+                            format!(
+                                "{when} \u{b7} {}\n{}",
+                                result.summary,
+                                result.details.join("\n")
+                            ),
+                        )
+                    }
+                    None => (
+                        "not run",
+                        "Run it from Recovery \u{2192} State snapshots.".to_string(),
+                    ),
+                };
+                detail_row(ui, "Recovery check", check, Some(&check_detail));
+                ui.add_space(8.0);
+                if ui.tbutton("Copy diagnostics").clicked() {
+                    let h = &app.ctx.health;
+                    let err = h.error.as_deref().unwrap_or("");
+                    let failure = if err.is_empty() {
+                        "none"
+                    } else if crate::health::is_network_error(err) {
+                        "network"
+                    } else if crate::health::is_login_error(err) {
+                        "session"
+                    } else {
+                        "other"
+                    };
+                    let log: Vec<&str> = app
+                        .log_lines
+                        .iter()
+                        .rev()
+                        .take(40)
+                        .rev()
+                        .map(String::as_str)
+                        .collect();
+                    let text = format!(
+                        "Proton Drive for Linux {GUI_VERSION}\n\
                      Proton CLI {cli}\n\
                      Engine {engine}\n\
                      Platform {} {}\n\
@@ -591,32 +570,38 @@ fn details(app: &mut AboutView, ui: &mut egui::Ui) {
                      Recovery check {check}\n\
                      {check_detail}\n\
                      --- recent engine log ---\n{}",
-                    std::env::consts::OS,
-                    std::env::consts::ARCH,
-                    if h.status.is_empty() { "unknown" } else { &h.status },
-                    h.error.as_deref().unwrap_or("none"),
-                    failure,
-                    h.ts.as_deref().unwrap_or("unknown"),
-                    h.next_poll.as_deref().unwrap_or("not scheduled"),
-                    h.build.as_deref().unwrap_or("unknown"),
-                    crate::release::updater_feed_url(),
-                    crate::release::updater_feed_trusted(),
-                    h.cycle_seconds.map(|s| format!("{s:.1}")).unwrap_or_default(),
-                    h.failed,
-                    h.conflicts,
-                    h.holds,
-                    h.audit_phase.as_deref().unwrap_or("idle"),
-                    h.audit_error
-                        .as_deref()
-                        .filter(|e| !e.is_empty())
-                        .map(|e| format!(": {e}"))
-                        .unwrap_or_default(),
-                    log.join("\n"),
-                );
-                ui.ctx().copy_text(text);
-                app.toast("Diagnostics copied.");
-            }
-        });
+                        std::env::consts::OS,
+                        std::env::consts::ARCH,
+                        if h.status.is_empty() {
+                            "unknown"
+                        } else {
+                            &h.status
+                        },
+                        h.error.as_deref().unwrap_or("none"),
+                        failure,
+                        h.ts.as_deref().unwrap_or("unknown"),
+                        h.next_poll.as_deref().unwrap_or("not scheduled"),
+                        h.build.as_deref().unwrap_or("unknown"),
+                        crate::release::updater_feed_url(),
+                        crate::release::updater_feed_trusted(),
+                        h.cycle_seconds
+                            .map(|s| format!("{s:.1}"))
+                            .unwrap_or_default(),
+                        h.failed,
+                        h.conflicts,
+                        h.holds,
+                        h.audit_phase.as_deref().unwrap_or("idle"),
+                        h.audit_error
+                            .as_deref()
+                            .filter(|e| !e.is_empty())
+                            .map(|e| format!(": {e}"))
+                            .unwrap_or_default(),
+                        log.join("\n"),
+                    );
+                    ui.ctx().copy_text(text);
+                    app.toast("Diagnostics copied.");
+                }
+            });
     });
 }
 
@@ -652,8 +637,8 @@ fn credits(ui: &mut egui::Ui) {
         ui.add(
             egui::Label::new(
                 rt("Built by the community on top of Proton's official command-line tool.")
-                .size(12.0)
-                .weak(),
+                    .size(12.0)
+                    .weak(),
             )
             .wrap(),
         );
@@ -663,7 +648,11 @@ fn credits(ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             link(ui, "Licence (AGPL-3.0)", &licence);
             link(ui, "Third-party notices", &notices);
-            link(ui, "Proton Drive CLI", "https://github.com/ProtonDriveApps/sdk");
+            link(
+                ui,
+                "Proton Drive CLI",
+                "https://github.com/ProtonDriveApps/sdk",
+            );
         });
     });
 }

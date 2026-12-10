@@ -126,9 +126,9 @@ pub fn hold_actions_for_audit(
                 node: LocalEntry::File { .. },
             } => {
                 let prior = state.get(rel);
-                let known_remote = prior
-                    .is_some_and(|s: &StateEntry| s.r_mtime.as_deref().is_some_and(|m| !m.is_empty()))
-                    || remote.contains_key(rel);
+                let known_remote = prior.is_some_and(|s: &StateEntry| {
+                    s.r_mtime.as_deref().is_some_and(|m| !m.is_empty())
+                }) || remote.contains_key(rel);
                 if known_remote {
                     held += 1;
                     continue;
@@ -158,9 +158,7 @@ pub fn group_transfer_batches(actions: &[Action]) -> Vec<TransferBatch> {
                 rel,
                 node: LocalEntry::File { size, .. },
             } => (true, rel, *size),
-            Action::Dl { rel, node } if node.kind == "file" => {
-                (false, rel, node.size.unwrap_or(0))
-            }
+            Action::Dl { rel, node } if node.kind == "file" => (false, rel, node.size.unwrap_or(0)),
             // Directory downloads/mkdirs are whole-subtree CLI calls, not
             // per-file batches; Python's group_transfer_batches skips them.
             _ => continue,
@@ -234,7 +232,10 @@ mod tests {
             new: "b".into(),
         };
         let v = serde_json::to_value(&mv).unwrap();
-        assert_eq!(v, serde_json::json!({"kind":"mv_remote","old":"a","new":"b"}));
+        assert_eq!(
+            v,
+            serde_json::json!({"kind":"mv_remote","old":"a","new":"b"})
+        );
     }
 
     #[test]

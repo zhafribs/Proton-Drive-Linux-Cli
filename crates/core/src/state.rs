@@ -151,13 +151,17 @@ mod tests {
 
     #[test]
     fn checked_read_reports_missing_and_corrupt() {
-        let path = std::env::temp_dir().join(format!("pdstate-checked-{}.json", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("pdstate-checked-{}.json", std::process::id()));
         std::fs::remove_file(&path).ok();
         assert!(read_checked(&path).unwrap().is_none());
         std::fs::write(&path, "{not json").unwrap();
         assert!(read_checked(&path).is_err());
         std::fs::write(&path, r#"{"a.txt":{"l_size":1}}"#).unwrap();
-        assert_eq!(read_checked(&path).unwrap().unwrap()["a.txt"].l_size, Some(1));
+        assert_eq!(
+            read_checked(&path).unwrap().unwrap()["a.txt"].l_size,
+            Some(1)
+        );
         std::fs::remove_file(&path).ok();
     }
     #[test]
@@ -175,13 +179,21 @@ mod tests {
         let p = std::env::temp_dir().join(format!("pdstate-fuzz-{}.json", std::process::id()));
         let mut x: u64 = 0x9E3779B97F4A7C15;
         for _ in 0..300 {
-            x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
             let len = (x % 200) as usize;
-            let bytes: Vec<u8> = (0..len).map(|_| { x ^= x << 13; x ^= x >> 7; x ^= x << 17; (x % 256) as u8 }).collect();
+            let bytes: Vec<u8> = (0..len)
+                .map(|_| {
+                    x ^= x << 13;
+                    x ^= x >> 7;
+                    x ^= x << 17;
+                    (x % 256) as u8
+                })
+                .collect();
             std::fs::write(&p, &bytes).unwrap();
             let _ = read(&p);
         }
         std::fs::remove_file(&p).ok();
     }
-
 }

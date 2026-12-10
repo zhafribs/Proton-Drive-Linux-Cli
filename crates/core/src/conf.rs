@@ -42,7 +42,10 @@ pub const INTERVAL_CHOICES: [(&str, u64); 7] = [
 pub fn defaults() -> BTreeMap<&'static str, String> {
     let home = dirs::home_dir().unwrap_or_else(|| "/".into());
     let mut m = BTreeMap::new();
-    m.insert("PROTON_SYNC_LOCAL", home.join("ProtonDrive").to_string_lossy().into_owned());
+    m.insert(
+        "PROTON_SYNC_LOCAL",
+        home.join("ProtonDrive").to_string_lossy().into_owned(),
+    );
     m.insert("PROTON_SYNC_REMOTE", "/my-files".into());
     m.insert("PROTON_SYNC_INTERVAL", "300".into());
     m.insert("PROTON_SYNC_DELETES", "1".into());
@@ -69,10 +72,12 @@ pub fn read(path: &Path) -> BTreeMap<String, String> {
     if let Ok(text) = std::fs::read_to_string(path) {
         for line in text.lines() {
             let line = line.trim();
-            if !line.is_empty() && !line.starts_with('#')
-                && let Some((k, v)) = line.split_once('=') {
-                    values.insert(k.trim().to_string(), v.trim().to_string());
-                }
+            if !line.is_empty()
+                && !line.starts_with('#')
+                && let Some((k, v)) = line.split_once('=')
+            {
+                values.insert(k.trim().to_string(), v.trim().to_string());
+            }
         }
     }
     values
@@ -89,9 +94,10 @@ pub fn read_extras(path: &Path) -> Vec<String> {
                 continue;
             }
             if let Some((k, _)) = s.split_once('=')
-                && !CONF_KEYS.contains(&k.trim()) {
-                    out.push(s.to_string());
-                }
+                && !CONF_KEYS.contains(&k.trim())
+            {
+                out.push(s.to_string());
+            }
         }
     }
     out
@@ -155,7 +161,10 @@ mod tests {
         let back = read(&p);
         assert_eq!(back["PROTON_SYNC_INTERVAL"], "60");
         assert_eq!(back["PROTON_SYNC_REMOTE"], "/my-files");
-        assert_eq!(read_extras(&p), vec!["HTTPS_PROXY=http://proxy:3128".to_string()]);
+        assert_eq!(
+            read_extras(&p),
+            vec!["HTTPS_PROXY=http://proxy:3128".to_string()]
+        );
         // exact header + every app-owned key, like the PyQt writer
         let text = std::fs::read_to_string(&p).unwrap();
         assert!(text.starts_with("# Proton Drive sync settings\n# (edited by the app"));

@@ -5,8 +5,8 @@
 //! Listings and mutations run on worker threads. The core manifest takes a
 //! short lock, so the engine can record a new trash while the GUI is reading.
 
-use crate::i18n::{rt, t, TrUi};
 use super::{Back, Toast, widgets};
+use crate::i18n::{TrUi, rt, t};
 use crate::paths::Paths;
 use eframe::egui;
 use proton_core::conflict::{self, Conflict};
@@ -147,8 +147,8 @@ pub fn draw(ctx: &mut RecoveryCtx, ui: &mut egui::Ui) {
             ui.add_space(4.0);
             ui.label(
                 rt("Review conflict copies and restore files that were deleted locally.")
-                .size(12.5)
-                .weak(),
+                    .size(12.5)
+                    .weak(),
             );
             ui.add_space(14.0);
 
@@ -597,8 +597,8 @@ fn draw_trash(ctx: &mut RecoveryCtx, ui: &mut egui::Ui) {
     ui.add_space(3.0);
     ui.label(
         rt("Files deleted locally are kept here until you restore or permanently delete them.")
-        .size(12.0)
-        .weak(),
+            .size(12.0)
+            .weak(),
     );
     ui.add_space(6.0);
 
@@ -690,8 +690,8 @@ fn draw_trash(ctx: &mut RecoveryCtx, ui: &mut egui::Ui) {
     if bytes >= 1 << 30 {
         ui.label(
             rt("Local trash is using more than 1 GB. Permanently delete items you no longer need.")
-            .size(11.5)
-            .color(crate::theme::warning_text(ui.visuals())),
+                .size(11.5)
+                .color(crate::theme::warning_text(ui.visuals())),
         );
     }
     ui.add_space(6.0);
@@ -944,7 +944,10 @@ fn start_snapshot_create(ctx: &mut RecoveryCtx) {
                 true,
                 format!("Snapshot created with {} entries.", snapshot.entries),
             ),
-            Ok(None) => (true, "There is no sync history to snapshot yet.".to_string()),
+            Ok(None) => (
+                true,
+                "There is no sync history to snapshot yet.".to_string(),
+            ),
             Err(error) => (false, error),
         };
         let _ = tx.send(Back::SnapshotResult { ok, message });
@@ -962,7 +965,11 @@ fn start_snapshot_restore(ctx: &mut RecoveryCtx, snap: SnapshotInfo) {
         let (ok, message) = match result {
             Ok(()) => {
                 let _ = std::fs::write(&wake, b"");
-                (true, "State restored. The engine will re-plan against the current files.".to_string())
+                (
+                    true,
+                    "State restored. The engine will re-plan against the current files."
+                        .to_string(),
+                )
             }
             Err(error) => (false, error),
         };
@@ -1000,8 +1007,7 @@ fn refresh_conflicts(ctx: &mut RecoveryCtx) {
     let Some(root) = sync_root(ctx) else {
         ctx.state.conflicts_loaded = true;
         ctx.state.conflicts_loading = false;
-        ctx.state.conflict_error =
-            Some("Choose a sync folder before reviewing conflicts.".into());
+        ctx.state.conflict_error = Some("Choose a sync folder before reviewing conflicts.".into());
         return;
     };
     ctx.state.conflicts_loading = true;
@@ -1046,10 +1052,7 @@ pub fn on_loaded(state: &mut RecoveryState, result: Result<Vec<Entry>, String>) 
     }
 }
 
-pub fn on_conflicts_loaded(
-    state: &mut RecoveryState,
-    result: Result<Vec<ConflictRow>, String>,
-) {
+pub fn on_conflicts_loaded(state: &mut RecoveryState, result: Result<Vec<ConflictRow>, String>) {
     state.conflicts_loading = false;
     state.conflicts_loaded = true;
     match result {
@@ -1076,10 +1079,7 @@ pub fn on_result(state: &mut RecoveryState, ok: bool, message: String) {
     }
 }
 
-pub fn on_snapshots_loaded(
-    state: &mut RecoveryState,
-    result: Result<Vec<SnapshotInfo>, String>,
-) {
+pub fn on_snapshots_loaded(state: &mut RecoveryState, result: Result<Vec<SnapshotInfo>, String>) {
     state.snapshots_loading = false;
     state.snapshots_loaded = true;
     match result {
@@ -1170,12 +1170,8 @@ fn start_conflict_action(ctx: &mut RecoveryCtx, row: &ConflictRow, choice: Confl
     ctx.state.conflict_error = None;
     std::thread::spawn(move || {
         let result = match choice {
-            ConflictChoice::KeepCurrent => {
-                conflict::keep_current(&state_dir, &root, &conflict)
-            }
-            ConflictChoice::UseConflict => {
-                conflict::use_conflict(&state_dir, &root, &conflict)
-            }
+            ConflictChoice::KeepCurrent => conflict::keep_current(&state_dir, &root, &conflict),
+            ConflictChoice::UseConflict => conflict::use_conflict(&state_dir, &root, &conflict),
         };
         let ok = result.is_ok();
         let message = match result {
@@ -1246,8 +1242,8 @@ fn deleted_at(secs: u64) -> String {
     if secs == 0 {
         return "deleted earlier".into();
     }
-    let dt = chrono::DateTime::<chrono::Utc>::from_timestamp(secs as i64, 0)
-        .map(|d| d.fixed_offset());
+    let dt =
+        chrono::DateTime::<chrono::Utc>::from_timestamp(secs as i64, 0).map(|d| d.fixed_offset());
     format!("deleted {}", crate::util::rel_time(dt))
 }
 

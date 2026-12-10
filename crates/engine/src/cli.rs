@@ -4,7 +4,7 @@
 //! the Python engine and this engine never rewrite the keyring session at the
 //! same time. Mirrors `cli_lock` in Python and `clilock` in the GUI.
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use std::env;
 use std::io::Read;
 use std::path::PathBuf;
@@ -18,8 +18,7 @@ use crate::health::state_dir;
 
 fn cli_lock_file() -> PathBuf {
     static LOCK: OnceLock<PathBuf> = OnceLock::new();
-    LOCK.get_or_init(|| state_dir().join("cli.lock"))
-        .clone()
+    LOCK.get_or_init(|| state_dir().join("cli.lock")).clone()
 }
 
 static CLI_MTX: Mutex<()> = Mutex::new(());
@@ -78,7 +77,9 @@ pub fn bin() -> Option<PathBuf> {
 }
 
 fn executable(path: &std::path::Path) -> bool {
-    let Ok(meta) = path.metadata() else { return false };
+    let Ok(meta) = path.metadata() else {
+        return false;
+    };
     if !meta.is_file() {
         return false;
     }
@@ -98,8 +99,14 @@ fn executable(path: &std::path::Path) -> bool {
 /// engine's only CLI slot forever. `None` keeps the old no-deadline behaviour
 /// for callers that deliberately need it (large photo transfers).
 fn wait_with_timeout(mut child: Child, timeout: Option<Duration>) -> Result<std::process::Output> {
-    let mut out_pipe = child.stdout.take().ok_or_else(|| anyhow!("no stdout pipe"))?;
-    let mut err_pipe = child.stderr.take().ok_or_else(|| anyhow!("no stderr pipe"))?;
+    let mut out_pipe = child
+        .stdout
+        .take()
+        .ok_or_else(|| anyhow!("no stdout pipe"))?;
+    let mut err_pipe = child
+        .stderr
+        .take()
+        .ok_or_else(|| anyhow!("no stderr pipe"))?;
     let (tx_out, rx_out) = mpsc::channel();
     let (tx_err, rx_err) = mpsc::channel();
     std::thread::spawn(move || {
@@ -136,9 +143,7 @@ fn wait_with_timeout(mut child: Child, timeout: Option<Duration>) -> Result<std:
     };
     let stdout = grab(rx_out);
     let mut stderr = grab(rx_err);
-    if timed_out
-        && let Some(limit) = timeout
-    {
+    if timed_out && let Some(limit) = timeout {
         stderr.extend_from_slice(
             format!("\ncommand timed out after {}s", limit.as_secs()).as_bytes(),
         );
@@ -164,7 +169,9 @@ impl Cli {
 
 impl Cli {
     pub fn new() -> Result<Self> {
-        let bin = bin().ok_or_else(|| anyhow!("proton-drive not found (set PROTON_DRIVE_BIN or put it on PATH)"))?;
+        let bin = bin().ok_or_else(|| {
+            anyhow!("proton-drive not found (set PROTON_DRIVE_BIN or put it on PATH)")
+        })?;
         Ok(Self { bin })
     }
 
@@ -208,15 +215,29 @@ impl Cli {
             let child = cmd.spawn().with_context(|| "running proton-drive")?;
             wait_with_timeout(child, timeout.map(Duration::from_secs))
         };
-        if locked { with_cli_lock(do_run) } else { do_run() }
+        if locked {
+            with_cli_lock(do_run)
+        } else {
+            do_run()
+        }
     }
 
-    pub fn run(&self, args: &[&str], json: bool, timeout: Option<u64>, locked: bool) -> Result<String> {
+    pub fn run(
+        &self,
+        args: &[&str],
+        json: bool,
+        timeout: Option<u64>,
+        locked: bool,
+    ) -> Result<String> {
         let out = self.run_output(args, json, timeout, locked)?;
         if !out.status.success() {
             let raw_err = String::from_utf8_lossy(&out.stderr);
             let raw_out = String::from_utf8_lossy(&out.stdout);
-            let raw = if raw_err.trim().is_empty() { raw_out.to_string() } else { raw_err.to_string() };
+            let raw = if raw_err.trim().is_empty() {
+                raw_out.to_string()
+            } else {
+                raw_err.to_string()
+            };
             let lines_vec: Vec<String> = raw
                 .split('\n')
                 .map(|l| l.trim().to_string())
@@ -227,7 +248,11 @@ impl Cli {
             bail!(
                 "{}: {}",
                 args.iter().take(4).cloned().collect::<Vec<_>>().join(" "),
-                if msg.trim().is_empty() { format!("exit {}", out.status) } else { msg.trim().to_string() }
+                if msg.trim().is_empty() {
+                    format!("exit {}", out.status)
+                } else {
+                    msg.trim().to_string()
+                }
             );
         }
         if json {
@@ -281,7 +306,9 @@ pub fn cfg_flag(key: &str, default: bool) -> bool {
     let raw = env::var(key).ok().or_else(|| {
         let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
         let dir = dirs::config_dir().unwrap_or_else(|| home.join(".config"));
-        proton_core::conf::read(&dir.join("proton-sync.conf")).get(key).cloned()
+        proton_core::conf::read(&dir.join("proton-sync.conf"))
+            .get(key)
+            .cloned()
     });
     parse_flag(raw.as_deref(), default)
 }
@@ -299,7 +326,9 @@ pub fn cfg_int(key: &str, default: usize, max: usize) -> usize {
     let raw = env::var(key).ok().or_else(|| {
         let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
         let dir = dirs::config_dir().unwrap_or_else(|| home.join(".config"));
-        proton_core::conf::read(&dir.join("proton-sync.conf")).get(key).cloned()
+        proton_core::conf::read(&dir.join("proton-sync.conf"))
+            .get(key)
+            .cloned()
     });
     raw.and_then(|v| v.trim().parse::<usize>().ok())
         .unwrap_or(default)
@@ -315,19 +344,31 @@ where
     F: Fn(T) -> R + Sync,
 {
     let n = items.len();
-    let queue = Mutex::new(items.into_iter().enumerate().collect::<std::collections::VecDeque<_>>());
+    let queue = Mutex::new(
+        items
+            .into_iter()
+            .enumerate()
+            .collect::<std::collections::VecDeque<_>>(),
+    );
     let results: Mutex<Vec<Option<R>>> = Mutex::new((0..n).map(|_| None).collect());
     std::thread::scope(|s| {
         for _ in 0..workers.max(1).min(n.max(1)) {
-            s.spawn(|| loop {
-                let next = queue.lock().unwrap().pop_front();
-                let Some((i, item)) = next else { break };
-                let r = f(item);
-                results.lock().unwrap()[i] = Some(r);
+            s.spawn(|| {
+                loop {
+                    let next = queue.lock().unwrap().pop_front();
+                    let Some((i, item)) = next else { break };
+                    let r = f(item);
+                    results.lock().unwrap()[i] = Some(r);
+                }
             });
         }
     });
-    results.into_inner().unwrap().into_iter().map(|r| r.expect("every item runs")).collect()
+    results
+        .into_inner()
+        .unwrap()
+        .into_iter()
+        .map(|r| r.expect("every item runs"))
+        .collect()
 }
 
 #[cfg(test)]
@@ -358,7 +399,11 @@ mod timeout_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let bin = dir.join("fake-proton-drive");
-        std::fs::write(&bin, "#!/bin/sh\necho 'You need to login first' >&2\nexit 1\n").unwrap();
+        std::fs::write(
+            &bin,
+            "#!/bin/sh\necho 'You need to login first' >&2\nexit 1\n",
+        )
+        .unwrap();
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         let cli = Cli::for_test(bin);
         let err = cli.warm_session("/my-files").unwrap_err().to_string();

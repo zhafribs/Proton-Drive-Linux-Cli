@@ -37,7 +37,12 @@ pub fn worker_limit(configured: usize, auto: bool) -> usize {
 
 /// Back off on throttling, then creep back up after three clean chunks. The
 /// ceiling is the user's configured worker limit.
-pub fn adjust_worker_limit(current: u64, saw_rate_limit: bool, clean_chunks: u64, ceiling: u64) -> u64 {
+pub fn adjust_worker_limit(
+    current: u64,
+    saw_rate_limit: bool,
+    clean_chunks: u64,
+    ceiling: u64,
+) -> u64 {
     if saw_rate_limit {
         return current.saturating_sub(2).max(1);
     }
@@ -49,9 +54,16 @@ pub fn adjust_worker_limit(current: u64, saw_rate_limit: bool, clean_chunks: u64
 
 pub fn is_rate_limit(message: &str) -> bool {
     let m = message.to_lowercase();
-    ["429", "rate limit", "rate-limit", "too many requests", "quota exceeded", "throttl"]
-        .iter()
-        .any(|t| m.contains(t))
+    [
+        "429",
+        "rate limit",
+        "rate-limit",
+        "too many requests",
+        "quota exceeded",
+        "throttl",
+    ]
+    .iter()
+    .any(|t| m.contains(t))
 }
 
 #[cfg(test)]

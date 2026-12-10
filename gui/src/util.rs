@@ -54,7 +54,12 @@ pub fn parse_version(s: &str) -> Option<(u64, u64, u64)> {
     // A tag may carry a suffix ("3.16.27-rust"), so only the leading digits
     // of each component count.
     fn num(s: &str) -> Option<u64> {
-        s.trim().chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok()
+        s.trim()
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect::<String>()
+            .parse()
+            .ok()
     }
     let s = s.trim().trim_start_matches('v');
     let mut it = s.split('.');
@@ -97,7 +102,10 @@ mod tests {
 
     #[test]
     fn build_suffix_stripped() {
-        assert_eq!(strip_build_suffix("proton-drive 0.9.0+official"), "proton-drive 0.9.0");
+        assert_eq!(
+            strip_build_suffix("proton-drive 0.9.0+official"),
+            "proton-drive 0.9.0"
+        );
         assert_eq!(strip_build_suffix("0.9.0"), "0.9.0");
     }
 
@@ -124,5 +132,4 @@ mod tests {
         assert_eq!(thousands(1037), "1,037");
         assert_eq!(thousands(1234567), "1,234,567");
     }
-
 }

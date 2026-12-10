@@ -352,8 +352,17 @@ fn has_image_magic(bytes: &[u8]) -> bool {
             && &b[4..8] == b"ftyp"
             && matches!(
                 &b[8..12],
-                b"heic" | b"heix" | b"hevc" | b"hevx" | b"heim" | b"heis" | b"hevm" | b"hevs"
-                    | b"mif1" | b"msf1" | b"avif"
+                b"heic"
+                    | b"heix"
+                    | b"hevc"
+                    | b"hevx"
+                    | b"heim"
+                    | b"heis"
+                    | b"hevm"
+                    | b"hevs"
+                    | b"mif1"
+                    | b"msf1"
+                    | b"avif"
             ))
         || b.starts_with(b"II*\0")
         || b.starts_with(b"MM\0*")
@@ -462,10 +471,7 @@ fn file_ctime(meta: &std::fs::Metadata) -> (u64, u64) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        (
-            meta.ctime().max(0) as u64,
-            meta.ctime_nsec().max(0) as u64,
-        )
+        (meta.ctime().max(0) as u64, meta.ctime_nsec().max(0) as u64)
     }
     #[cfg(not(unix))]
     {
@@ -497,9 +503,7 @@ pub fn timeline(cli: &Cli) -> Result<(Vec<RemotePhoto>, usize)> {
             .and_then(|n| n.get("value"))
             .and_then(|n| n.as_str())
             .unwrap_or("");
-        if !ok
-            || !crate::filter::valid_remote_name(uid)
-            || !crate::filter::valid_remote_name(name)
+        if !ok || !crate::filter::valid_remote_name(uid) || !crate::filter::valid_remote_name(name)
         {
             skipped += 1;
             continue;
@@ -582,11 +586,7 @@ struct UploadFailure {
 /// Run one `photo upload` call. `-c skip` makes retries idempotent: a file
 /// that a previous partial batch already uploaded is skipped instead of
 /// becoming a renamed duplicate.
-fn upload_command(
-    cli: &Cli,
-    dir: &Path,
-    names: &[String],
-) -> Result<std::process::Output> {
+fn upload_command(cli: &Cli, dir: &Path, names: &[String]) -> Result<std::process::Output> {
     let mut args: Vec<String> = ["photo", "upload", "-c", "skip"]
         .iter()
         .map(|s| s.to_string())
@@ -707,13 +707,12 @@ fn upload_new_locals(
     let (uploadable, skipped) = split_uploadable(dir, &names);
     let outcome = upload(cli, dir, &uploadable);
     if let Some(e) = outcome.fatal {
-        return (outcome.uploaded, Some(format!("Upload failed: {}", short_error(&e))));
+        return (
+            outcome.uploaded,
+            Some(format!("Upload failed: {}", short_error(&e))),
+        );
     }
-    let failed: BTreeSet<&str> = outcome
-        .failed
-        .iter()
-        .map(|f| f.name.as_str())
-        .collect();
+    let failed: BTreeSet<&str> = outcome.failed.iter().map(|f| f.name.as_str()).collect();
     let mut notes = Vec::new();
     for name in &uploadable {
         if !failed.contains(name.as_str()) {
@@ -930,9 +929,7 @@ pub fn sync(
         Err(e) => {
             let summary = Summary {
                 ts: chrono::Utc::now().to_rfc3339(),
-                error: format!(
-                    "Photo timeline could not be read: {e:#}. Nothing was changed."
-                ),
+                error: format!("Photo timeline could not be read: {e:#}. Nothing was changed."),
                 attention: 1,
                 ..Default::default()
             };
@@ -1193,7 +1190,10 @@ pub fn sync(
                     state.synced.remove(name);
                     let _ = write_state(state_dir, &state);
                 }
-                Err(e) => eprintln!("photos: could not trash {}: {e:#}", dir.join(name).display()),
+                Err(e) => eprintln!(
+                    "photos: could not trash {}: {e:#}",
+                    dir.join(name).display()
+                ),
             }
         }
     }
@@ -1217,9 +1217,7 @@ pub fn sync(
     let expected: Vec<&String> = state
         .synced
         .keys()
-        .filter(|name| {
-            remote_by_name(&remote, name).is_some() && !trashed.contains(name.as_str())
-        })
+        .filter(|name| remote_by_name(&remote, name).is_some() && !trashed.contains(name.as_str()))
         .collect();
     let (final_remote, final_trusted) = if moved {
         match timeline(cli) {
@@ -1238,9 +1236,7 @@ pub fn sync(
                 (remote, false)
             }
             Err(e) => {
-                eprintln!(
-                    "photos: post-cycle timeline failed: {e:#}; keeping the previous state"
-                );
+                eprintln!("photos: post-cycle timeline failed: {e:#}; keeping the previous state");
                 (remote, false)
             }
         }
@@ -1294,7 +1290,9 @@ pub fn sync(
         // A pending upload is confirmed once a trusted timeline puts it back
         // in sync; names that never appear stay pending instead of being
         // uploaded again as duplicates.
-        state.pending_uploads.retain(|name| !state.synced.contains_key(name));
+        state
+            .pending_uploads
+            .retain(|name| !state.synced.contains_key(name));
         // Keep a failed-repair entry while the local copy is still broken or
         // gone: it is the veto that stops the cloud copy from being trashed.
         state.repair_failed.retain(|uid, fail| {
@@ -1428,7 +1426,11 @@ mod tests {
         let why = image_problem(&photos.join("saved.jpg")).unwrap();
         assert!(why.contains("web page"), "{why}");
 
-        let names = vec!["real.jpg".to_string(), "saved.jpg".to_string(), "real.png".to_string()];
+        let names = vec![
+            "real.jpg".to_string(),
+            "saved.jpg".to_string(),
+            "real.png".to_string(),
+        ];
         let (uploadable, skipped) = split_uploadable(&photos, &names);
         assert_eq!(uploadable, vec!["real.jpg", "real.png"]);
         assert_eq!(skipped.len(), 1);
@@ -1591,8 +1593,7 @@ mod tests {
         for name in ["a.jpg", "b.jpg", "bad.jpg"] {
             std::fs::write(photos.join(name), jpeg).unwrap();
         }
-        let (actime, acnsec) =
-            file_ctime(&std::fs::metadata(photos.join("a.jpg")).unwrap());
+        let (actime, acnsec) = file_ctime(&std::fs::metadata(photos.join("a.jpg")).unwrap());
         let mut state = PhotoState::default();
         state.synced.insert(
             "a.jpg".into(),
@@ -1837,11 +1838,7 @@ mod tests {
         let l = vec![local("gone.jpg", 10), local("stay.jpg", 20)];
         let r = vec![remote("u2", "stay.jpg", 20)];
         let state = PhotoState {
-            synced: [
-                synced("gone.jpg", "u1", 10),
-                synced("stay.jpg", "u2", 20),
-            ]
-            .into(),
+            synced: [synced("gone.jpg", "u1", 10), synced("stay.jpg", "u2", 20)].into(),
             ..Default::default()
         };
         let p = plan(&l, &r, &state, true, true);
@@ -1990,7 +1987,10 @@ mod tests {
         // A second file with the same name must not overwrite the first.
         std::fs::write(dir.join("a.jpg"), b"again").unwrap();
         trash_local_photo(&dir, "a.jpg").unwrap();
-        assert_eq!(std::fs::read(dir.join(".proton-photos-trash/a.jpg")).unwrap(), b"one");
+        assert_eq!(
+            std::fs::read(dir.join(".proton-photos-trash/a.jpg")).unwrap(),
+            b"one"
+        );
         assert_eq!(
             std::fs::read(dir.join(".proton-photos-trash/a.jpg.2")).unwrap(),
             b"again"
@@ -2002,7 +2002,8 @@ mod tests {
     #[test]
     fn unreadable_timeline_writes_a_visible_summary() {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("pd-photo-timeline-sum-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("pd-photo-timeline-sum-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let photos = root.join("photos");
         let state_dir = root.join("state");
@@ -2030,7 +2031,8 @@ mod tests {
     }
 
     #[test]
-    fn unreadable_timeline_is_an_error_not_an_empty_library() {        use std::os::unix::fs::PermissionsExt;
+    fn unreadable_timeline_is_an_error_not_an_empty_library() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("pd-photo-timeline-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -2086,7 +2088,8 @@ mod tests {
     }
 
     #[test]
-    fn engine_side_bulk_delete_does_not_lock_the_next_cycle() {        use std::os::unix::fs::PermissionsExt;
+    fn engine_side_bulk_delete_does_not_lock_the_next_cycle() {
+        use std::os::unix::fs::PermissionsExt;
         let root = std::env::temp_dir().join(format!("pd-photo-bulk-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let photos = root.join("photos");
@@ -2430,7 +2433,8 @@ mod tests {
     #[test]
     fn new_local_photos_upload_while_the_timeline_is_held() {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("pd-photo-hold-upload-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("pd-photo-hold-upload-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let photos = root.join("photos");
         let state_dir = root.join("state");

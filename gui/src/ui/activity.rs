@@ -1,8 +1,8 @@
 //! The Home feed: the friendly "Files moved" list and the raw technical log,
 //! exactly the two segments the PyQt app offered.
 
-use crate::i18n::{rt, t, TrUi};
 use super::{Toast, widgets};
+use crate::i18n::{TrUi, rt, t};
 use crate::journal::{ChangeRow, Dir};
 use crate::theme;
 use eframe::egui;
@@ -42,12 +42,7 @@ impl ActivityView<'_> {
 }
 
 /// Compact Home preview: newest rows plus a link to the full Activity page.
-pub fn draw_preview(
-    changes: &[ChangeRow],
-    ui: &mut egui::Ui,
-    title: &str,
-    max: usize,
-) -> bool {
+pub fn draw_preview(changes: &[ChangeRow], ui: &mut egui::Ui, title: &str, max: usize) -> bool {
     let mut open = false;
     widgets::card(ui, Some(title), |ui| {
         let mut shown = 0usize;
@@ -180,12 +175,7 @@ fn files_tab(app: &mut ActivityView, ui: &mut egui::Ui) {
                         p.trim_end_matches('/')
                     };
                     let when = crate::util::rel_time(row.ts);
-                    widgets::move_row(
-                        ui,
-                        row,
-                        if parent.is_empty() { "/" } else { parent },
-                        &when,
-                    );
+                    widgets::move_row(ui, row, if parent.is_empty() { "/" } else { parent }, &when);
                     shown += 1;
                     if shown >= 120 {
                         break;
@@ -195,10 +185,7 @@ fn files_tab(app: &mut ActivityView, ui: &mut egui::Ui) {
 
         ui.add_space(6.0);
         if shown == 0 {
-            ui.label(
-                rt("No activity yet — changes appear here as they sync.")
-                .weak(),
-            );
+            ui.label(rt("No activity yet — changes appear here as they sync.").weak());
         } else {
             ui.label(rt(format!("{shown} items")).size(12.0).weak());
         }
@@ -244,4 +231,3 @@ fn log_tab(app: &mut ActivityView, ui: &mut egui::Ui) {
             });
     });
 }
-
