@@ -32,6 +32,7 @@ DEB_AMD64="$DIST/proton-drive_${VERSION}+gui${GUI_VERSION}_amd64.deb"
 DEB_ARM64="$DIST/proton-drive_${VERSION}+gui${GUI_VERSION}_arm64.deb"
 FLATPAK="$DIST/proton-drive_${VERSION}+gui${GUI_VERSION}_x86_64.flatpak"
 ARCH_PKG="$DIST/proton-drive-${VERSION}+gui${GUI_VERSION}-1-x86_64.pkg.tar.zst"
+RPM_X86="$DIST/proton-drive-${GUI_VERSION}-1.x86_64.rpm"
 [ -f "$APPIMAGE" ] || die "missing artifact $(basename "$APPIMAGE")"
 [ -f "$DIST/SHA256SUMS" ] || die "dist/SHA256SUMS missing"
 
@@ -131,6 +132,14 @@ if [ -z "${CHECK_RELEASE_PUBLIC_KEY:-}" ]; then
     tar --zstd -xOf "$ARCH_PKG" usr/lib/systemd/user/proton-sync.service \
         | grep -q "PROTON_GUI_VERSION=${GUI_VERSION}" \
         || die "$(basename "$ARCH_PKG") service unit has the wrong GUI version"
+    [ -f "$RPM_X86" ] || die "missing artifact $(basename "$RPM_X86") - run scripts/build-rpm.sh all"
+    rpm_meta="$(rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH} %{LICENSE}' "$RPM_X86")"
+    [ "$rpm_meta" = "proton-drive ${GUI_VERSION}-1 x86_64 AGPL-3.0-or-later" ] \
+        || die "$(basename "$RPM_X86") has the wrong name/version/arch/licence: ${rpm_meta}"
+    rpm -qlp "$RPM_X86" | grep -qx '/usr/lib/proton-drive/ProtonDrive.AppImage' \
+        || die "$(basename "$RPM_X86") does not install the AppImage"
+    rpm -qlp "$RPM_X86" | grep -qx '/usr/bin/proton-drive' \
+        || die "$(basename "$RPM_X86") has no launcher"
     for pair in "$DEB_AMD64:amd64" "$DEB_ARM64:arm64"; do
         deb="${pair%%:*}"
         darch="${pair##*:}"
@@ -150,7 +159,7 @@ fi
 # --- checksums and the version-bump guard.
 ( cd "$DIST" && sha256sum -c --ignore-missing SHA256SUMS >/dev/null ) \
     || die "dist/SHA256SUMS does not match the built AppImage"
-for artifact in "$APPIMAGE" "$APPIMAGE_ARM64" "$DEB_AMD64" "$DEB_ARM64" "$FLATPAK" "$ARCH_PKG"; do
+for artifact in "$APPIMAGE" "$APPIMAGE_ARM64" "$DEB_AMD64" "$DEB_ARM64" "$FLATPAK" "$ARCH_PKG" "$RPM_X86"; do
     if [ -f "$artifact" ]; then
         grep -q "  $(basename "$artifact")\$" "$DIST/SHA256SUMS" \
             || die "dist/SHA256SUMS has no entry for $(basename "$artifact")"

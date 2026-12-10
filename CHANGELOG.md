@@ -1,3 +1,14 @@
+## 3.33.15 — 2026-12-10
+
+### Packaging: RPM
+
+- Add an x86_64 RPM that installs the tested AppImage, a `/usr/bin/proton-drive`
+  launcher and the desktop, metainfo, icon, licence and notice files. Fedora
+  and openSUSE users can install it with `dnf`/`zypper` instead of using the
+  AppImage directly.
+- The AppImage, `.deb`, Flatpak and Arch packages are unchanged.
+- RPM builds are reproducible from the same `SOURCE_DATE_EPOCH`.
+
 ## 3.33.14 — 2026-12-10
 
 ### Licence: AGPL-3.0-or-later
