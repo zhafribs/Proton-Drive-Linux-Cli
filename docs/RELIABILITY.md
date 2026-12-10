@@ -12,6 +12,7 @@ what is still only a design argument.
 | Failed upload | The local file stays; state is not stamped as synced |
 | Short download | A truncated staged file never becomes the destination |
 | Recovery drill | Snapshot restore, local trash restore, conflict actions |
+| Conflict storm cap | `plan::tests::conflict_storm_is_capped_at_25`: 30 conflicts → 25 copied, 5 held |
 | Session vs network | `failure_status` keeps timeouts/proxies as `error`; only 401/login/keyring become `needs_login` |
 | Session refresh | `warm_session` runs once under the app-wide lock before parallel batches; a dead session fails before workers start |
 | Update trust | Signed `SHA256SUMS`, key-revocation feed, revoked tags/keys, atomic swap marker, rollback |

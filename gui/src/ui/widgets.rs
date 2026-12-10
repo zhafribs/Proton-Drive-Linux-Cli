@@ -356,7 +356,7 @@ pub fn status_orb(ui: &mut egui::Ui, status: &str, animate: bool) {
                 w,
             ));
         }
-        "paused" | "deletes_held" => {
+        "paused" | "deletes_held" | "conflicts_held" => {
             for dx in [-5.5f32, 5.5] {
                 let bar =
                     egui::Rect::from_center_size(c + egui::vec2(dx, 0.0), egui::vec2(4.5, 17.0));

@@ -1,8 +1,8 @@
 # Sync stopped or the status is red
 
-The app has three different failures that look similar on the Home page. Check
-the sentence under the orb first; it names the actual cause. For sign-in,
-keyring and session details, see [AUTH.md](AUTH.md).
+The app has three failure modes plus one review state that look similar on the
+Home page. Check the sentence under the orb first; it names the actual cause.
+For sign-in, keyring and session details, see [AUTH.md](AUTH.md).
 
 ## 1. Network or proxy failure
 
@@ -35,6 +35,24 @@ still owns the session. If it happens repeatedly, send the diagnostics below.
 Symptoms: "permission denied", a specific path, a corrupt state file, or
 "another proton-sync run is already active". The failure kind is **other**.
 The message names the path or lock that needs attention.
+
+## 4. Conflicts are held
+
+Symptoms: Home says **"Conflicts need review"**, `health.json` has
+`"status": "conflicts_held"`, and the journal has lines like:
+
+```text
+HOLD   12 conflict(s) not copied this cycle; fix the cause and re-check
+HOLD   conflict report.pdf
+```
+
+Cause: more than 25 files changed on both sides in one cycle — a restore, two
+devices editing the same tree, or a clock skew. The first 25 conflicts keep both
+copies; the rest are held so one pass cannot double the library.
+
+Fix the cause first (let one side settle, correct the clock, stop the other
+device), then use **Run full check now**. Nothing was overwritten, and the held
+paths keep their old state, so they retry normally.
 
 ## Collect a report
 

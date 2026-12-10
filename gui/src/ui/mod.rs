@@ -530,7 +530,7 @@ fn spawn_poller(tx: mpsc::Sender<Back>, paths: Paths, journal_open: Arc<AtomicBo
             // `ts` is second-granular, so include the counters that move
             // between writes; the pair is enough to spot new telemetry.
             let now_fingerprint = format!(
-                "{}|{}|{}|{}|{}|{}|{}|{}|{}",
+                "{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
                 h.ts.as_deref().unwrap_or(""),
                 h.status,
                 h.uploaded,
@@ -540,6 +540,7 @@ fn spawn_poller(tx: mpsc::Sender<Back>, paths: Paths, journal_open: Arc<AtomicBo
                 h.audit_phase.as_deref().unwrap_or(""),
                 h.deletes_held,
                 h.deletes_wipe_guard,
+                h.conflicts_held,
             );
             let changed = now_fingerprint != fingerprint;
             fingerprint = now_fingerprint;

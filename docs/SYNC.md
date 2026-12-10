@@ -97,6 +97,12 @@ report (conflict 2026-12-10 02-15-00).pdf
 The local file keeps its name and is uploaded as a new revision with
 `-d merge`. Nothing is overwritten; the conflict copy is the user's recovery.
 
+**Conflict storm cap.** At most 25 conflicts are copied in one cycle. The rest
+are held, their state is left untouched, and `health.json` reports
+`status: "conflicts_held"` with a count and a sample. This stops a mass edit,
+a restore or a clock skew from doubling the library in one pass. Fix the cause,
+then run **Run full check now**; held paths retry normally.
+
 ## Deletes
 
 Deletes are the only destructive action, so they have three layers:
@@ -190,7 +196,8 @@ local file; a path with no history and no action gets no record.
 
 - **`needs_login`** — keyring locked/empty, `401`, sign-in required;
 - **`error`** — network, proxy, timeout, filesystem or a partial transfer;
-- **`deletes_held`** — a batch needs review;
+- **`deletes_held`** — a deletion batch needs review;
+- **`conflicts_held`** — more than 25 conflicts in one cycle; the rest wait;
 - **`ok`** — the cycle completed.
 
 The engine retries a boot-time keyring failure on a short timer, then resumes

@@ -105,6 +105,9 @@ modes and what actually fixes each one.
   Proton's event stream, and renames/moves are followed server-side without
   re-uploading. The check interval (**Instant** = 30 s; **Off** = manual) and
   a 3 s size fingerprint are fallbacks if the event listener cannot start.
+- **Conflict guard** — both-sides edits keep both copies; more than 25
+  conflicts in one cycle are held for review instead of copying the whole
+  library. See [docs/SYNC.md](docs/SYNC.md).
 - **My files** — upload files/folders (or drag-and-drop them in), download,
   rename, move, multi-select, search, sortable columns, back/forward,
   breadcrumbs and a restorable **Trash**.

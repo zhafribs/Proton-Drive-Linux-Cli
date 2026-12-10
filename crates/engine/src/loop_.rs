@@ -538,12 +538,23 @@ pub fn run_once_cycle(
     }
 
     let secs = t0.elapsed().unwrap_or_default().as_secs_f64();
+    if result.conflicts_held > 0 {
+        eprintln!(
+            "HOLD   {} conflict(s) not copied this cycle; fix the cause and re-check",
+            result.conflicts_held
+        );
+        for rel in &result.conflicts_held_sample {
+            eprintln!("HOLD   conflict {rel}");
+        }
+    }
     let status = if result.deletes_wipe_guard || result.deletes_held > 0 {
         "deletes_held"
     } else if !failed.is_empty() {
         // Partial transfer failures are not "up to date". The GUI maps this
         // to the error orb instead of telling the user everything synced.
         "error"
+    } else if result.conflicts_held > 0 {
+        "conflicts_held"
     } else {
         "ok"
     };
@@ -554,6 +565,13 @@ pub fn run_once_cycle(
         uploaded: uploaded_files(&result.actions, &failed),
         downloaded: downloaded.len() as u64,
         failed: failed.len() as u64,
+        conflicts: result
+            .actions
+            .iter()
+            .filter(|a| a.kind() == "conflict")
+            .count() as u64,
+        conflicts_held: result.conflicts_held as u64,
+        conflicts_held_sample: result.conflicts_held_sample.clone(),
         holds: result.holds as u64,
         deletes_held: result.deletes_held as u64,
         deletes_held_local: result.deletes_held_local as u64,
@@ -870,6 +888,8 @@ mod tests {
             deletes_held_cloud_digest: None,
             deletes_held_sample: vec!["A".into()],
             deletes_wipe_guard: false,
+            conflicts_held: 0,
+            conflicts_held_sample: Vec::new(),
         };
         let approval = delete_approval::DeleteApproval {
             local: 2,

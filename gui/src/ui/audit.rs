@@ -405,6 +405,7 @@ fn status_variants_render_without_missing_names() {
         ("error", false, false),
         ("ok", true, false),
         ("deletes_held", false, false),
+        ("conflicts_held", false, false),
         ("ok", false, true),
     ] {
         let mut harness = harness(Page::Home, egui::vec2(720.0, 400.0), 1.0);

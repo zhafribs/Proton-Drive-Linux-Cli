@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 const DELETE_CONFIRM_MIN: usize = 25;
+/// A conflict storm (mass edit, restore, clock skew) must not copy the whole
+/// library in one cycle. Keep this many and put the rest on hold for review.
+const CONFLICT_HOLD_MIN: usize = 25;
 
 #[derive(Clone, Copy, Debug)]
 pub struct PlanConfig {
@@ -88,6 +91,9 @@ pub struct PlanResult {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub deletes_held_sample: Vec<String>,
     pub deletes_wipe_guard: bool,
+    pub conflicts_held: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub conflicts_held_sample: Vec<String>,
 }
 
 fn depth(rel: &str) -> usize {
@@ -652,6 +658,26 @@ pub fn plan_cycle(
         }
     }
 
+    // Keep the first CONFLICT_HOLD_MIN conflicts in path order and hold the
+    // rest. Held paths keep their old state, so they retry next cycle after the
+    // user fixes the cause.
+    let mut conflicts_held = 0;
+    let mut conflicts_held_sample = Vec::new();
+    let mut kept_conflicts = 0;
+    actions.retain(|action| {
+        if matches!(action, Action::Conflict { .. }) {
+            if kept_conflicts >= CONFLICT_HOLD_MIN {
+                conflicts_held += 1;
+                if conflicts_held_sample.len() < 5 {
+                    conflicts_held_sample.push(action.rel().to_string());
+                }
+                return false;
+            }
+            kept_conflicts += 1;
+        }
+        true
+    });
+
     let affected_local = candidate_local(local, remote, state, &moved);
     let affected_cloud = candidate_cloud(remote, local, state, &moved);
     let wipe = !wipe_guard.is_empty();
@@ -703,6 +729,8 @@ pub fn plan_cycle(
             .then(|| digest_paths("cloud", &held_cloud)),
         deletes_held_sample: sample,
         deletes_wipe_guard: hold && wipe,
+        conflicts_held,
+        conflicts_held_sample,
     }
 }
 
@@ -1197,6 +1225,31 @@ mod tests {
                 .iter()
                 .any(|a| a.kind() == "up" && a.rel() == "brand-new.txt")
         );
+    }
+
+    #[test]
+    fn conflict_storm_is_capped_at_25() {
+        let mut remote = RemoteTree::new();
+        let mut local = LocalTree::new();
+        let mut state = State::new();
+        let old = "2026-01-01T00:00:00Z";
+        let new = "2026-02-01T00:00:00Z";
+        for i in 0..30 {
+            let rel = format!("f{i:02}.txt");
+            remote.insert(rel.clone(), remote_file(&format!("u{i}"), 2, new));
+            local.insert(rel.clone(), local_file(3, i as i64 + 1));
+            state.insert(rel, st_entry(Some((1, 0)), Some((old, "u"))));
+        }
+        let out = plan(remote, local, state);
+        assert_eq!(
+            out.actions
+                .iter()
+                .filter(|a| a.kind() == "conflict")
+                .count(),
+            25
+        );
+        assert_eq!(out.conflicts_held, 5);
+        assert_eq!(out.conflicts_held_sample.len(), 5);
     }
 
     #[test]

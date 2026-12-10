@@ -23,6 +23,8 @@ pub enum UiStatus {
     EngineStopped,
     /// A suspicious batch of deletions is waiting for explicit review.
     DeletesHeld,
+    /// More conflicts than one cycle will copy; held for review.
+    ConflictsHeld,
     /// The service is up but has not reported a cycle yet.
     Starting,
     Error,
@@ -40,6 +42,7 @@ impl UiStatus {
             UiStatus::SigningIn => "signing_in",
             UiStatus::EngineStopped => "engine_stopped",
             UiStatus::DeletesHeld => "deletes_held",
+            UiStatus::ConflictsHeld => "conflicts_held",
             UiStatus::Starting => "starting",
             UiStatus::Error => "error",
             UiStatus::Unknown => "unknown",
@@ -88,6 +91,9 @@ pub fn derive_status(
     if active && hstatus == "deletes_held" {
         return UiStatus::DeletesHeld;
     }
+    if active && hstatus == "conflicts_held" {
+        return UiStatus::ConflictsHeld;
+    }
     if active && hstatus == "error" {
         return UiStatus::Error;
     }
@@ -127,6 +133,7 @@ pub fn short_label(key: &str) -> &'static str {
         "signing_in" => tr("Signing in", "Sedang log masuk"),
         "engine_stopped" => tr("Engine stopped", "Enjin berhenti"),
         "deletes_held" => tr("Deletions held", "Pemadaman ditahan"),
+        "conflicts_held" => tr("Conflicts held", "Konflik ditahan"),
         "starting" => tr("Starting", "Memulakan"),
         "error" => tr("Sync error", "Ralat penyegerakan"),
         _ => tr("Checking", "Menyemak"),
@@ -185,6 +192,13 @@ pub fn status_text(status: UiStatus) -> (&'static str, &'static str) {
             tr(
                 "Nothing was deleted. Review the files before continuing.",
                 "Tiada apa-apa dipadam. Semak fail sebelum meneruskan.",
+            ),
+        ),
+        UiStatus::ConflictsHeld => (
+            tr("Conflicts need review", "Konflik perlu disemak"),
+            tr(
+                "Too many files changed on both sides. Nothing was overwritten.",
+                "Terlalu banyak fail berubah pada kedua-dua pihak. Tiada apa-apa ditulis ganti.",
             ),
         ),
         UiStatus::Starting => (
@@ -246,6 +260,17 @@ pub fn hero_sub(status: UiStatus, h: &Health) -> String {
             .error
             .clone()
             .unwrap_or_else(|| "See Recent activity below for details.".into()),
+        UiStatus::ConflictsHeld => {
+            let sample = if h.conflicts_held_sample.is_empty() {
+                String::new()
+            } else {
+                format!(" Includes: {}.", h.conflicts_held_sample.join(", "))
+            };
+            format!(
+                "{} more conflict(s) were not copied this cycle. Fix the cause, then run a full check.{sample}",
+                h.conflicts_held
+            )
+        }
         UiStatus::DeletesHeld => {
             if h.deletes_wipe_guard {
                 "One side looks empty, so nothing will be deleted. Restore the folder or fix \
@@ -331,6 +356,22 @@ mod tests {
         assert_eq!(title, "Deletions paused");
         assert!(hero_sub(UiStatus::DeletesHeld, &h).contains("Nothing was deleted"));
         assert!(hero_sub(UiStatus::DeletesHeld, &h).contains("A, B"));
+    }
+
+    #[test]
+    fn conflict_hold_is_its_own_status() {
+        let h: Health = serde_json::from_str(
+            r#"{"status":"conflicts_held","conflicts_held":10,"conflicts_held_sample":["A","B"]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            derive_status(true, &h.status, Some(true), false, false, false, false),
+            UiStatus::ConflictsHeld
+        );
+        assert_eq!(short_label("conflicts_held"), "Conflicts held");
+        let sub = hero_sub(UiStatus::ConflictsHeld, &h);
+        assert!(sub.contains("10"));
+        assert!(sub.contains("A, B"));
     }
 
     #[test]

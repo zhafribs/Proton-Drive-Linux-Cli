@@ -1,3 +1,17 @@
+## 3.33.17 — 2026-12-11
+
+### Sync safety: conflict storms are capped
+
+- **At most 25 conflicts per cycle.** A mass edit, a restore or a clock skew
+  can make the same files change on both sides. The first 25 keep both copies;
+  the rest are held, and the next cycle retries them. Nothing is overwritten
+  and the library is not doubled in one pass.
+- **Home shows "Conflicts need review"**, `health.json` reports
+  `conflicts_held`, and the journal prints a `HOLD` line with a sample.
+- **Docs:** the conflict cap and the new review state are in
+  `docs/SYNC.md` and `docs/TROUBLESHOOTING.md`; the README feature list
+  mentions the guard.
+
 ## 3.33.16 — 2026-12-10
 
 ### Fix: the RPM keeps the AppImage intact

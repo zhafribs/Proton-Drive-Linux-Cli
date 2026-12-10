@@ -37,6 +37,9 @@ pub struct Health {
     pub deletes_wipe_guard: bool,
     pub failed: u64,
     pub conflicts: u64,
+    /// Conflicts over the per-cycle cap; held for review, not copied.
+    pub conflicts_held: u64,
+    pub conflicts_held_sample: Vec<String>,
     pub remote_entries: Option<u64>,
     pub local_entries: Option<u64>,
     pub state_records: Option<u64>,

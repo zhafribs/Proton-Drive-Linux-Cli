@@ -445,7 +445,7 @@ pub fn info_text(visuals: &egui::Visuals) -> egui::Color32 {
 pub fn status_text_color(key: &str, visuals: &egui::Visuals) -> egui::Color32 {
     match key {
         "synced" => success_text(visuals),
-        "paused" | "deletes_held" | "needs_login" => warning_text(visuals),
+        "paused" | "deletes_held" | "conflicts_held" | "needs_login" => warning_text(visuals),
         "error" => danger_text(visuals),
         "signed_out" | "starting" => {
             if visuals.dark_mode {
@@ -517,7 +517,7 @@ pub fn status_color(key: &str, visuals: &egui::Visuals) -> egui::Color32 {
     match key {
         "synced" => SUCCESS,
         "syncing" => accent(visuals),
-        "paused" | "deletes_held" => WARNING,
+        "paused" | "deletes_held" | "conflicts_held" => WARNING,
         // A lost session is recoverable - warn, do not alarm.
         "needs_login" => WARNING,
         // No account yet: calm, not an error.
