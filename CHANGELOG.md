@@ -1,3 +1,14 @@
+## 3.33.16 — 2026-12-10
+
+### Fix: the RPM keeps the AppImage intact
+
+- RPM's default post-install processing stripped the AppImage ELF and truncated
+  its appended squashfs, so the installed launcher failed with "This doesn't
+  look like a squashfs image". Disable the post-install strip for this
+  binary-only package and compare the installed payload against the release
+  AppImage in the Fedora smoke test.
+- The AppImage, `.deb`, Flatpak and Arch packages are unchanged.
+
 ## 3.33.15 — 2026-12-10
 
 ### Packaging: RPM

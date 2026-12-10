@@ -1,4 +1,8 @@
 %global debug_package %{nil}
+# The payload is an AppImage (ELF + appended squashfs). RPM's default
+# post-install strip would truncate it, so disable the whole post-install pass;
+# this is a binary-only package.
+%global __os_install_post %{nil}
 
 Name:           proton-drive
 Version:        @GUI_VERSION@
