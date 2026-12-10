@@ -1,7 +1,8 @@
 # Sync stopped or the status is red
 
 The app has three different failures that look similar on the Home page. Check
-the sentence under the orb first; it names the actual cause.
+the sentence under the orb first; it names the actual cause. For sign-in,
+keyring and session details, see [AUTH.md](AUTH.md).
 
 ## 1. Network or proxy failure
 

@@ -251,6 +251,12 @@ upstream.lock        Proton CLI version + SHA-512s (written by check-upstream.sh
 scripts/             upstream check, release notes, licence texts, dev install
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, build/test commands and the
+change rules, [SECURITY.md](SECURITY.md) to report a vulnerability privately,
+and [docs/README.md](docs/README.md) for the documentation index.
+
 ## License
 
 This project's own code is **AGPL-3.0-or-later** — see [`LICENSE`](LICENSE) and
