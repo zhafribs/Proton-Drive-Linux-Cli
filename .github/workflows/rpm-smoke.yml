@@ -30,6 +30,10 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --pattern '*.x86_64.rpm' \
             --dir "$RUNNER_TEMP/rpm"
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'ProtonDrive-CLI-*-x86_64.AppImage' \
+            --dir "$RUNNER_TEMP/rpm"
           ls -l "$RUNNER_TEMP/rpm"
 
       - name: Install and run on Fedora 43
@@ -45,6 +49,9 @@ jobs:
           test -f /usr/lib/proton-drive/ProtonDrive.AppImage
           test -f /usr/share/licenses/proton-drive/LICENSE
           test -f /usr/share/licenses/proton-drive/NOTICE
+          appimage="$(find /rpms -maxdepth 1 -name 'ProtonDrive-CLI-*-x86_64.AppImage' -print -quit)"
+          cmp /usr/lib/proton-drive/ProtonDrive.AppImage "$appimage"
+          echo "installed AppImage matches the release asset"
           APPIMAGE_EXTRACT_AND_RUN=1 proton-drive --version
           APPIMAGE_EXTRACT_AND_RUN=1 proton-drive --help >/dev/null
           EOF
