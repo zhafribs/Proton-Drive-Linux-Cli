@@ -94,6 +94,10 @@ rustPlatform.buildRustPackage {
       $out/share/icons/hicolor/256x256/apps/proton-drive.png
     install -Dm644 gui/src/icon-64.png \
       $out/share/icons/hicolor/64x64/apps/proton-drive.png
+
+    # AGPL distribution: ship the project licence and notice with the package.
+    install -Dm644 LICENSE $out/share/licenses/proton-drive/LICENSE
+    install -Dm644 NOTICE $out/share/licenses/proton-drive/NOTICE
   '';
 
   # Only set the interpreter on the Bun binary: autoPatchelf rewrites more of
