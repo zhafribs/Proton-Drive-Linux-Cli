@@ -83,6 +83,10 @@ if grep -qE '@(GUI_VERSION|RELEASE_DATE)@' "$desktop" "$desktop_installed" "$met
 fi
 
 # --- all three shipped binaries exist; the GUI must report this version.
+[ -f "$APP_DIR/usr/share/licenses/proton-drive-gui/LICENSE" ] \
+    || die "project LICENSE missing from the AppDir"
+[ -f "$APP_DIR/usr/share/licenses/proton-drive-gui/NOTICE" ] \
+    || die "project NOTICE missing from the AppDir"
 [ -x "$APP_DIR/usr/bin/proton-engine" ] || die "proton-engine missing from the AppDir"
 [ -x "$APP_DIR/usr/bin/proton-drive-gui" ] || die "GUI missing from the AppDir"
 [ -x "$APP_DIR/AppRun" ] || die "AppRun missing from the AppDir"
