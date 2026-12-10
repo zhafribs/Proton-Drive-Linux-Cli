@@ -231,10 +231,12 @@ pub fn t(text: &str) -> String {
         "Download and restart" => "Muat turun dan mulakan semula",
         "Finish the update" => "Selesaikan kemas kini",
         "Copy command" => "Salin perintah",
-        "Open a terminal, run this command, then reopen Proton Drive:" =>
-            "Buka terminal, jalankan perintah ini, kemudian buka semula Proton Drive:",
-        "Installing asks for your password through polkit. Without a polkit agent, the app shows the pacman command to run." =>
-            "Pemasangan meminta kata laluan anda melalui polkit. Tanpa agen polkit, aplikasi menunjukkan perintah pacman untuk dijalankan.",
+        "Open a terminal, run this command, then reopen Proton Drive:" => {
+            "Buka terminal, jalankan perintah ini, kemudian buka semula Proton Drive:"
+        }
+        "Installing asks for your password through polkit. Without a polkit agent, the app shows the pacman command to run." => {
+            "Pemasangan meminta kata laluan anda melalui polkit. Tanpa agen polkit, aplikasi menunjukkan perintah pacman untuk dijalankan."
+        }
         "Open download page" => "Buka halaman muat turun",
         "Technical details" => "Butiran teknikal",
         "Copy diagnostics" => "Salin diagnostik",
@@ -265,9 +267,7 @@ pub fn t(text: &str) -> String {
         "Send a test notification" => "Hantar pemberitahuan ujian",
         "This is what notifications look like." => "Beginilah rupa pemberitahuan.",
         "Keep this window above other windows" => "Kekalkan tetingkap ini di atas",
-        "Keep running when I close the window" => {
-            "Terus berjalan apabila saya tutup tetingkap"
-        }
+        "Keep running when I close the window" => "Terus berjalan apabila saya tutup tetingkap",
         "Start quietly in the tray" => "Mulakan secara senyap dalam dulang",
         "Start syncing when I log in" => "Mula menyegerak apabila saya log masuk",
         "Open Proton Drive when I log in" => "Buka Proton Drive apabila saya log masuk",
@@ -325,43 +325,77 @@ pub fn t(text: &str) -> String {
         "Keep both" => "Kekalkan kedua-dua",
         "Dismiss" => "Tutup",
         "Try again" => "Cuba lagi",
-        "A native Linux home for your Proton Drive: two-way folder sync, a cloud file manager and a photo timeline, built on Proton's official command-line tool. Encryption happens on your device." => "Rumah Linux asli untuk Proton Drive anda: penyegerakan folder dua hala, pengurus fail awan dan garis masa foto, dibina atas alat baris perintah rasmi Proton. Penyulitan berlaku pada peranti anda.",
+        "A native Linux home for your Proton Drive: two-way folder sync, a cloud file manager and a photo timeline, built on Proton's official command-line tool. Encryption happens on your device." => {
+            "Rumah Linux asli untuk Proton Drive anda: penyegerakan folder dua hala, pengurus fail awan dan garis masa foto, dibina atas alat baris perintah rasmi Proton. Penyulitan berlaku pada peranti anda."
+        }
         "App version" => "Versi aplikasi",
-        "A snapshot preserves the last-synced history, not your files. One is taken automatically before a root change, an approved mass delete, or an update." => "Petikan menyimpan sejarah penyegerakan terakhir, bukan fail anda. Petikan diambil secara automatik sebelum perubahan akar, pemadaman besar yang diluluskan, atau kemas kini.",
-        "Built by the community on top of Proton's official command-line tool." => "Dibina oleh komuniti di atas alat baris perintah rasmi Proton.",
-        "Choose a sync folder before reviewing conflicts." => "Pilih folder segerak sebelum menyemak konflik.",
+        "A snapshot preserves the last-synced history, not your files. One is taken automatically before a root change, an approved mass delete, or an update." => {
+            "Petikan menyimpan sejarah penyegerakan terakhir, bukan fail anda. Petikan diambil secara automatik sebelum perubahan akar, pemadaman besar yang diluluskan, atau kemas kini."
+        }
+        "Built by the community on top of Proton's official command-line tool." => {
+            "Dibina oleh komuniti di atas alat baris perintah rasmi Proton."
+        }
+        "Choose a sync folder before reviewing conflicts." => {
+            "Pilih folder segerak sebelum menyemak konflik."
+        }
         "Choose folder..." => "Pilih folder...",
         "Cloud file manager" => "Pengurus fail awan",
-        "Community edition · an unofficial desktop client" => "Edisi komuniti · klien desktop tidak rasmi",
+        "Community edition · an unofficial desktop client" => {
+            "Edisi komuniti · klien desktop tidak rasmi"
+        }
         "Conflicts could not be read" => "Konflik tidak dapat dibaca",
-        "Conflicts keep both versions, so nothing is lost." => "Konflik menyimpan kedua-dua versi, jadi tiada yang hilang.",
-        "Deletes go to trash by default; permanent delete is an explicit action." => "Pemadaman masuk tong sampah secara lalai; padam kekal ialah tindakan eksplisit.",
-        "Files deleted locally are kept here until you restore or permanently delete them." => "Fail yang dipadam secara tempatan disimpan di sini sehingga anda memulihkan atau memadamnya secara kekal.",
+        "Conflicts keep both versions, so nothing is lost." => {
+            "Konflik menyimpan kedua-dua versi, jadi tiada yang hilang."
+        }
+        "Deletes go to trash by default; permanent delete is an explicit action." => {
+            "Pemadaman masuk tong sampah secara lalai; padam kekal ialah tindakan eksplisit."
+        }
+        "Files deleted locally are kept here until you restore or permanently delete them." => {
+            "Fail yang dipadam secara tempatan disimpan di sini sehingga anda memulihkan atau memadamnya secara kekal."
+        }
         "GitHub repository" => "Repositori GitHub",
         "GUI build" => "Binaan GUI",
-        "Keeps a local folder equal to Proton Drive in both directions." => "Memastikan folder tempatan sama dengan Proton Drive dalam kedua-dua arah.",
+        "Keeps a local folder equal to Proton Drive in both directions." => {
+            "Memastikan folder tempatan sama dengan Proton Drive dalam kedua-dua arah."
+        }
         "Last checked just now" => "Disemak sebentar tadi",
         "Loading local trash…" => "Memuatkan tong sampah tempatan…",
         "Loading snapshots…" => "Memuatkan petikan…",
-        "No system tray is available on this desktop. Closing quits, and the quiet-start option is ignored." => "Tiada dulang sistem pada desktop ini. Menutup akan keluar, dan pilihan mula senyap diabaikan.",
+        "No system tray is available on this desktop. Closing quits, and the quiet-start option is ignored." => {
+            "Tiada dulang sistem pada desktop ini. Menutup akan keluar, dan pilihan mula senyap diabaikan."
+        }
         "Not scheduled" => "Tidak dijadualkan",
         "Not yet" => "Belum",
         "Official CLI" => "CLI rasmi",
         "Photos timeline" => "Garis masa foto",
         "Platform" => "Platform",
         "Proton CLI" => "Proton CLI",
-        "Proton Docs and Sheets stay online only." => "Proton Docs dan Sheets kekal dalam talian sahaja.",
+        "Proton Docs and Sheets stay online only." => {
+            "Proton Docs dan Sheets kekal dalam talian sahaja."
+        }
         "Proton Drive CLI" => "Proton Drive CLI",
         "Proton Drive for Linux" => "Proton Drive untuk Linux",
-        "Review conflict copies and restore files that were deleted locally." => "Semak salinan konflik dan pulihkan fail yang dipadam secara tempatan.",
-        "Review the timeline and keep local copies in step." => "Semak garis masa dan pastikan salinan tempatan seiring.",
+        "Review conflict copies and restore files that were deleted locally." => {
+            "Semak salinan konflik dan pulihkan fail yang dipadam secara tempatan."
+        }
+        "Review the timeline and keep local copies in step." => {
+            "Semak garis masa dan pastikan salinan tempatan seiring."
+        }
         "Sign-in persists until you sign out." => "Log masuk kekal sehingga anda log keluar.",
-        "The local edit is at the canonical name. The conflict copy is the cloud revision kept beside it." => "Suntingan tempatan berada pada nama kanonik. Salinan konflik ialah revisi awan yang disimpan di sebelahnya.",
+        "The local edit is at the canonical name. The conflict copy is the cloud revision kept beside it." => {
+            "Suntingan tempatan berada pada nama kanonik. Salinan konflik ialah revisi awan yang disimpan di sebelahnya."
+        }
         "Two-way folder sync" => "Penyegerakan folder dua hala",
-        "Updates are signed and verified before they run." => "Kemas kini ditandatangani dan disahkan sebelum dijalankan.",
+        "Updates are signed and verified before they run." => {
+            "Kemas kini ditandatangani dan disahkan sebelum dijalankan."
+        }
         "Update settings" => "Tetapan kemas kini",
-        "Upload, download, rename, move and search from one list." => "Muat naik, muat turun, namakan semula, alih dan cari dari satu senarai.",
-        "Your password is handled by Proton's official CLI, not this app." => "Kata laluan anda dikendalikan oleh CLI rasmi Proton, bukan aplikasi ini.",
+        "Upload, download, rename, move and search from one list." => {
+            "Muat naik, muat turun, namakan semula, alih dan cari dari satu senarai."
+        }
+        "Your password is handled by Proton's official CLI, not this app." => {
+            "Kata laluan anda dikendalikan oleh CLI rasmi Proton, bukan aplikasi ini."
+        }
         "NAME" => "NAMA",
         "SIZE" => "SAIZ",
         "MODIFIED" => "DIUBAH",
@@ -390,10 +424,14 @@ pub fn t(text: &str) -> String {
         "Space" => "Space",
         "↑  Go up" => "↑  Naik",
         "Linux · Community edition" => "Linux · Edisi komuniti",
-        "The sync folder or remote root changed. Saving archives the current sync history and clears cached cloud rows before the next sync." => "Folder segerak atau akar jauh berubah. Menyimpan akan mengarkibkan sejarah penyegerakan semasa dan mengosongkan baris awan cache sebelum penyegerakan seterusnya.",
+        "The sync folder or remote root changed. Saving archives the current sync history and clears cached cloud rows before the next sync." => {
+            "Folder segerak atau akar jauh berubah. Menyimpan akan mengarkibkan sejarah penyegerakan semasa dan mengosongkan baris awan cache sebelum penyegerakan seterusnya."
+        }
         "Filter log lines..." => "Tapis baris log...",
         "For example:  *.tmp, .cache, *.iso" => "Contoh:  *.tmp, .cache, *.iso",
-        "One KEY=VALUE per line, e.g.\nHTTPS_PROXY=http://proxy:3128" => "Satu KEY=VALUE setiap baris, cth.\nHTTPS_PROXY=http://proxy:3128",
+        "One KEY=VALUE per line, e.g.\nHTTPS_PROXY=http://proxy:3128" => {
+            "Satu KEY=VALUE setiap baris, cth.\nHTTPS_PROXY=http://proxy:3128"
+        }
         "Open Proton Drive" => "Buka Proton Drive",
         "Pause sync" => "Jeda penyegerakan",
         "Resume sync" => "Sambung penyegerakan",
@@ -405,8 +443,12 @@ pub fn t(text: &str) -> String {
         "Checking your files..." => "Menyemak fail anda...",
         "Open photo folder" => "Buka folder foto",
         "Reset baseline" => "Set semula asas",
-        "The cloud timeline is shorter than the last known library, so deletions are paused. To finish a cloud deletion, remove the stale local copies in the photo folder first, then reset the baseline. Any local photo left will be uploaded again. Resetting does not delete files." => "Garis masa awan lebih pendek daripada pustaka terakhir yang diketahui, jadi pemadaman dijeda. Untuk menyelesaikan pemadaman awan, buang salinan tempatan yang basi dalam folder foto terlebih dahulu, kemudian set semula asas. Sebarang foto tempatan yang tinggal akan dimuat naik semula. Set semula tidak memadam fail.",
-        "Forget the previous photo list and start from the current cloud and local folders. No files are deleted." => "Lupakan senarai foto terdahulu dan mula daripada folder awan dan tempatan semasa. Tiada fail dipadam.",
+        "The cloud timeline is shorter than the last known library, so deletions are paused. To finish a cloud deletion, remove the stale local copies in the photo folder first, then reset the baseline. Any local photo left will be uploaded again. Resetting does not delete files." => {
+            "Garis masa awan lebih pendek daripada pustaka terakhir yang diketahui, jadi pemadaman dijeda. Untuk menyelesaikan pemadaman awan, buang salinan tempatan yang basi dalam folder foto terlebih dahulu, kemudian set semula asas. Sebarang foto tempatan yang tinggal akan dimuat naik semula. Set semula tidak memadam fail."
+        }
+        "Forget the previous photo list and start from the current cloud and local folders. No files are deleted." => {
+            "Lupakan senarai foto terdahulu dan mula daripada folder awan dan tempatan semasa. Tiada fail dipadam."
+        }
         _ => {
             if let Some(out) = dynamic(key) {
                 return out;
@@ -557,4 +599,3 @@ mod tests {
         assert_eq!(Language::Malay.code(), "ms");
     }
 }
-

@@ -169,7 +169,10 @@ pub fn scan(local_root: &Path) -> Result<Vec<Conflict>, String> {
     let meta = fs::symlink_metadata(local_root)
         .map_err(|e| format!("reading sync folder {}: {e}", local_root.display()))?;
     if !meta.is_dir() || meta.file_type().is_symlink() {
-        return Err(format!("sync folder is not a directory: {}", local_root.display()));
+        return Err(format!(
+            "sync folder is not a directory: {}",
+            local_root.display()
+        ));
     }
     let mut out = Vec::new();
     walk(local_root, "", &mut out)?;
@@ -205,7 +208,11 @@ fn cached(state_dir: &Path, local_root: &Path) -> Option<Vec<Conflict>> {
     {
         return None;
     }
-    if cache.conflicts.iter().all(|c| verify(local_root, c).is_ok()) {
+    if cache
+        .conflicts
+        .iter()
+        .all(|c| verify(local_root, c).is_ok())
+    {
         Some(cache.conflicts)
     } else {
         None
@@ -280,8 +287,7 @@ fn read_acks(state_dir: &Path) -> Acks {
 fn write_acks(state_dir: &Path, acks: &Acks) -> Result<(), String> {
     let path = ack_path(state_dir);
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("creating {}: {e}", parent.display()))?;
+        fs::create_dir_all(parent).map_err(|e| format!("creating {}: {e}", parent.display()))?;
     }
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -337,10 +343,13 @@ pub fn unack(state_dir: &Path, conflict_rel: &str) -> Result<(), String> {
 
 fn verify(local_root: &Path, conflict: &Conflict) -> Result<(), String> {
     let path = local_root.join(&conflict.conflict_rel);
-    let meta = fs::symlink_metadata(&path)
-        .map_err(|e| format!("reading {}: {e}", path.display()))?;
+    let meta =
+        fs::symlink_metadata(&path).map_err(|e| format!("reading {}: {e}", path.display()))?;
     if !meta.is_file() || meta.file_type().is_symlink() {
-        return Err(format!("conflict copy is no longer a file: {}", path.display()));
+        return Err(format!(
+            "conflict copy is no longer a file: {}",
+            path.display()
+        ));
     }
     if meta.len() != conflict.size || mtime_ns(&meta) != conflict.mtime_ns {
         return Err(format!(
@@ -500,7 +509,11 @@ mod tests {
         fs::write(root.join("a.txt"), b"local").unwrap();
         fs::write(root.join("a (conflict 2026-01-02 03-04-05).txt"), b"remote").unwrap();
         let list = scan(&root).unwrap();
-        fs::write(root.join("a (conflict 2026-01-02 03-04-05).txt"), b"changed").unwrap();
+        fs::write(
+            root.join("a (conflict 2026-01-02 03-04-05).txt"),
+            b"changed",
+        )
+        .unwrap();
         assert!(keep_current(&state, &root, &list[0]).is_err());
         let _ = fs::remove_dir_all(&state);
         let _ = fs::remove_dir_all(&root);
@@ -519,7 +532,11 @@ mod tests {
         let cached = scan_cached(&state, &root).unwrap();
         assert_eq!(cached[0].mtime_ns, first[0].mtime_ns);
         std::thread::sleep(std::time::Duration::from_millis(2));
-        fs::write(root.join("a (conflict 2026-01-02 03-04-05).txt"), b"changed").unwrap();
+        fs::write(
+            root.join("a (conflict 2026-01-02 03-04-05).txt"),
+            b"changed",
+        )
+        .unwrap();
         let after = scan_cached(&state, &root).unwrap();
         assert_ne!(after[0].mtime_ns, first[0].mtime_ns);
         invalidate_cache(&state);

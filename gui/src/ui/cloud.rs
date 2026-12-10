@@ -6,8 +6,8 @@
 //! walk (remote-snapshot.json); a fresh listing always loads behind it, so
 //! nothing ever waits on the network to be visible.
 
-use crate::i18n::{rt, t, TrUi};
 use super::{AppCtx, Back, Dialog, Page, Toast, widgets};
+use crate::i18n::{TrUi, rt, t};
 use crate::{cli, health, notify, portal, theme};
 use eframe::egui;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -55,7 +55,7 @@ pub struct CloudState {
     /// last time the disk cache was written (debounce)
     pub last_save: f64,
     pub disk_loaded: bool,
-    pub opened: bool, // first render triggered the initial listing
+    pub opened: bool,    // first render triggered the initial listing
     pub sort_col: usize, // 0 name, 1 size, 2 mtime
     pub sort_desc: bool,
     /// Client-side filter over the current listing (name substring).
@@ -173,7 +173,14 @@ pub fn reload(app: &mut CloudView) {
     }
 }
 
-fn load_inner(app: &mut CloudView, rel: String, push: bool, announce: bool, paint: bool, force: bool) {
+fn load_inner(
+    app: &mut CloudView,
+    rel: String,
+    push: bool,
+    announce: bool,
+    paint: bool,
+    force: bool,
+) {
     if push {
         // Navigation: reveal the folder in the sidebar tree. Nothing is
         // forced open afterwards, so every branch can still be collapsed.
@@ -241,15 +248,13 @@ fn load_inner(app: &mut CloudView, rel: String, push: bool, announce: bool, pain
 
     if !app.can_transfer() {
         if announce && app.cloud.status == "Opening..." {
-            app.cloud.status = if matches!(
-                app.ui_status(),
-                crate::health::UiStatus::SigningIn
-            ) {
+            app.cloud.status = if matches!(app.ui_status(), crate::health::UiStatus::SigningIn) {
                 "Signing in…".to_string()
             } else {
                 "Sign in to load your files.".to_string()
             };
-            app.cloud.status_tip
+            app.cloud
+                .status_tip
                 .push_str("Cached names stay visible; the remote listing needs a session.");
         }
         return;
@@ -260,7 +265,11 @@ fn load_inner(app: &mut CloudView, rel: String, push: bool, announce: bool, pain
     let tx = app.ctx.tx.clone();
     std::thread::spawn(move || {
         let result = cli::fetch_remote_entries(&root, &rel);
-        let _ = tx.send(Back::CloudEntries { key: rel, serial, result });
+        let _ = tx.send(Back::CloudEntries {
+            key: rel,
+            serial,
+            result,
+        });
     });
 }
 
@@ -291,15 +300,13 @@ pub fn load_trash(app: &mut CloudView, announce: bool) {
     }
     if !app.can_transfer() {
         if announce && app.cloud.status == "Opening..." {
-            app.cloud.status = if matches!(
-                app.ui_status(),
-                crate::health::UiStatus::SigningIn
-            ) {
+            app.cloud.status = if matches!(app.ui_status(), crate::health::UiStatus::SigningIn) {
                 "Signing in…".to_string()
             } else {
                 "Sign in to load your trash.".to_string()
             };
-            app.cloud.status_tip
+            app.cloud
+                .status_tip
                 .push_str("Cached names stay visible; the remote listing needs a session.");
         }
         return;
@@ -308,19 +315,27 @@ pub fn load_trash(app: &mut CloudView, announce: bool) {
     let tx = app.ctx.tx.clone();
     std::thread::spawn(move || {
         let result = cli::fetch_trash_entries();
-        let _ = tx.send(Back::CloudEntries { key: TRASH_KEY.to_string(), serial, result });
+        let _ = tx.send(Back::CloudEntries {
+            key: TRASH_KEY.to_string(),
+            serial,
+            result,
+        });
     });
 }
 
 pub fn go_back(app: &mut CloudView) {
-    let Some(prev) = app.cloud.hist.pop() else { return };
+    let Some(prev) = app.cloud.hist.pop() else {
+        return;
+    };
     app.cloud.fwd.push(app.cloud.rel.clone());
     expand_path(app, &prev);
     load(app, prev, false, true, true);
 }
 
 pub fn go_fwd(app: &mut CloudView) {
-    let Some(next) = app.cloud.fwd.pop() else { return };
+    let Some(next) = app.cloud.fwd.pop() else {
+        return;
+    };
     app.cloud.hist.push(app.cloud.rel.clone());
     expand_path(app, &next);
     load(app, next, false, true, true);
@@ -366,7 +381,10 @@ pub fn on_entries(
             app.cloud.session.insert(key.clone(), entries.clone());
             app.cloud.disk.insert(
                 key.clone(),
-                DiskEntry { ts: epoch_now(), entries: entries.clone() },
+                DiskEntry {
+                    ts: epoch_now(),
+                    entries: entries.clone(),
+                },
             );
             app.cloud.fetched.insert(key, epoch_now());
             persist_cache(app);
@@ -406,7 +424,10 @@ pub fn on_tree_entries(
                 app.cloud.fetched.insert(key.clone(), at);
                 app.cloud.disk.insert(
                     key,
-                    DiskEntry { ts: at, entries: entries.clone() },
+                    DiskEntry {
+                        ts: at,
+                        entries: entries.clone(),
+                    },
                 );
                 persist_cache(app);
             }
@@ -439,8 +460,18 @@ pub fn mutate(
     std::thread::spawn(move || {
         let res = run_cli(&args, 600);
         let msg = match res {
-            Ok(_) => Back::CloudMutated { ok: true, err: String::new(), done, notify },
-            Err(e) => Back::CloudMutated { ok: false, err: e, done: String::new(), notify: None },
+            Ok(_) => Back::CloudMutated {
+                ok: true,
+                err: String::new(),
+                done,
+                notify,
+            },
+            Err(e) => Back::CloudMutated {
+                ok: false,
+                err: e,
+                done: String::new(),
+                notify: None,
+            },
         };
         let _ = tx.send(msg);
     });
@@ -487,7 +518,11 @@ fn refresh_current(app: &mut CloudView) {
         let tx = app.ctx.tx.clone();
         std::thread::spawn(move || {
             let result = cli::fetch_trash_entries();
-            let _ = tx.send(Back::CloudEntries { key: TRASH_KEY.to_string(), serial, result });
+            let _ = tx.send(Back::CloudEntries {
+                key: TRASH_KEY.to_string(),
+                serial,
+                result,
+            });
         });
     } else {
         let rel = app.cloud.rel.clone();
@@ -535,7 +570,12 @@ pub fn action_rename(app: &mut CloudView, old_rel: String, name: String) {
     let root = remote_root(&app.ctx.conf);
     mutate(
         app,
-        vec!["fs".into(), "rename".into(), cli::rpath(&root, &old_rel), name.clone()],
+        vec![
+            "fs".into(),
+            "rename".into(),
+            cli::rpath(&root, &old_rel),
+            name.clone(),
+        ],
         "Renaming...",
         format!("Renamed to {name}."),
         None,
@@ -608,7 +648,13 @@ pub fn action_restore(app: &mut CloudView) {
     for s in &app.cloud.sel {
         args.push(format!("/trash/{s}"));
     }
-    mutate(app, args, "Restoring...", format!("Restored {n} item(s)."), None);
+    mutate(
+        app,
+        args,
+        "Restoring...",
+        format!("Restored {n} item(s)."),
+        None,
+    );
 }
 
 pub fn action_delete_permanent(app: &mut CloudView) {
@@ -645,7 +691,10 @@ pub fn action_duplicate(app: &mut CloudView) {
         return;
     };
     let root = remote_root(&app.ctx.conf);
-    let parent = rel.rsplit_once('/').map(|(p, _)| p.to_string()).unwrap_or_default();
+    let parent = rel
+        .rsplit_once('/')
+        .map(|(p, _)| p.to_string())
+        .unwrap_or_default();
     let name = rel.rsplit('/').next().unwrap_or(&rel).to_string();
     let copy_name = format!("{name} copy");
     mutate(
@@ -675,9 +724,7 @@ pub fn pick_upload_files(app: &mut CloudView) {
     let tx = app.ctx.tx.clone();
     std::thread::spawn(move || {
         let picked = match portal::open_files() {
-            portal::PickResult::Done(paths) => {
-                Some(super::Picked::UploadFiles { paths, target })
-            }
+            portal::PickResult::Done(paths) => Some(super::Picked::UploadFiles { paths, target }),
             portal::PickResult::Cancelled => None,
             portal::PickResult::Unavailable => {
                 let _ = tx.send(Back::CloudPickFailed(
@@ -700,9 +747,7 @@ pub fn pick_upload_folder(app: &mut CloudView) {
     let tx = app.ctx.tx.clone();
     std::thread::spawn(move || {
         let picked = match portal::open_dir("Upload folder") {
-            portal::PickResult::Done(dir) => {
-                Some(super::Picked::UploadFolder { dir, target })
-            }
+            portal::PickResult::Done(dir) => Some(super::Picked::UploadFolder { dir, target }),
             portal::PickResult::Cancelled => None,
             portal::PickResult::Unavailable => {
                 let _ = tx.send(Back::CloudPickFailed(
@@ -775,9 +820,7 @@ pub fn pick_download(app: &mut CloudView) {
     let tx = app.ctx.tx.clone();
     std::thread::spawn(move || {
         let picked = match portal::open_dir("Save to folder") {
-            portal::PickResult::Done(dest) => {
-                Some(super::Picked::DownloadDir { rpaths, dest, n })
-            }
+            portal::PickResult::Done(dest) => Some(super::Picked::DownloadDir { rpaths, dest, n }),
             portal::PickResult::Cancelled => None,
             portal::PickResult::Unavailable => {
                 let _ = tx.send(Back::CloudPickFailed(
@@ -984,10 +1027,7 @@ fn place_file(from: &Path, to: &Path) -> std::io::Result<()> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp = parent.join(format!(
-        ".proton-place-{}-{nanos}",
-        std::process::id()
-    ));
+    let tmp = parent.join(format!(".proton-place-{}-{nanos}", std::process::id()));
     std::fs::copy(from, &tmp)?;
     if let Err(e) = std::fs::rename(&tmp, to) {
         let _ = std::fs::remove_file(&tmp);
@@ -1015,7 +1055,12 @@ fn place_item(from: &Path, to: &Path) -> std::io::Result<()> {
 fn fetch_one(rpath: &str, dest: &Path) -> Result<(), String> {
     let tmp = TempDir::new().map_err(|e| e.to_string())?;
     run_cli(
-        &["fs".into(), "download".into(), rpath.into(), tmp.path().to_string_lossy().into_owned()],
+        &[
+            "fs".into(),
+            "download".into(),
+            rpath.into(),
+            tmp.path().to_string_lossy().into_owned(),
+        ],
         600,
     )?;
     let mut produced = tmp.path().join(dest.file_name().unwrap_or_default());
@@ -1029,7 +1074,10 @@ fn fetch_one(rpath: &str, dest: &Path) -> Result<(), String> {
         produced = files[0].clone();
     }
     let dest = if dest.exists() {
-        unique_dest(dest.parent().unwrap_or(Path::new(".")), dest.file_name().unwrap_or_default())
+        unique_dest(
+            dest.parent().unwrap_or(Path::new(".")),
+            dest.file_name().unwrap_or_default(),
+        )
     } else {
         dest.to_path_buf()
     };
@@ -1073,7 +1121,9 @@ fn fetch_all(rpaths: &[String], dest_dir: &Path) -> Result<usize, String> {
 // ------------------------------------------------------------------ the picker
 
 pub fn picker_expand(app: &mut CloudView, rel: String) {
-    let Some(picker) = app.cloud.picker.as_mut() else { return };
+    let Some(picker) = app.cloud.picker.as_mut() else {
+        return;
+    };
     if picker.expanded.contains(&rel) {
         picker.expanded.remove(&rel);
         return;
@@ -1083,12 +1133,17 @@ pub fn picker_expand(app: &mut CloudView, rel: String) {
         return;
     }
     picker.expand_req = Some(rel);
-    let Some(rel) = picker.expand_req.clone() else { return };
+    let Some(rel) = picker.expand_req.clone() else {
+        return;
+    };
     let root = remote_root(&app.ctx.conf);
     let tx = app.ctx.tx.clone();
     std::thread::spawn(move || {
         let folders = cli::fetch_remote_folders(&root, &rel);
-        let _ = tx.send(Back::PickerFolders { parent: rel, folders });
+        let _ = tx.send(Back::PickerFolders {
+            parent: rel,
+            folders,
+        });
     });
 }
 
@@ -1101,14 +1156,12 @@ pub fn on_picker_folders(app: &mut CloudView, parent: String, folders: Vec<(Stri
 
 // --------------------------------------------------------- instant-paint seed
 
-static SNAP: Mutex<(Option<SystemTime>, Option<Arc<serde_json::Value>>)> =
-    Mutex::new((None, None));
+static SNAP: Mutex<(Option<SystemTime>, Option<Arc<serde_json::Value>>)> = Mutex::new((None, None));
 
 type CacheKey = (SystemTime, std::path::PathBuf);
 type SnapshotUsage = (u64, u64, f64);
 
-static USAGE: Mutex<(Option<CacheKey>, Option<SnapshotUsage>)> =
-    Mutex::new((None, None));
+static USAGE: Mutex<(Option<CacheKey>, Option<SnapshotUsage>)> = Mutex::new((None, None));
 
 /// Cloud storage used + entry count from the engine's `fs size` fingerprint,
 /// cached until the snapshot file changes. `fp` is `[size, descendants]`.
@@ -1121,12 +1174,7 @@ pub fn snapshot_usage(path: &Path) -> Option<(u64, u64, f64)> {
     }
     let usage = proton_core::snapshot::read(path).and_then(|snapshot| {
         let size = snapshot.fp.first().copied().filter(|v| *v >= 0)? as u64;
-        let entries = snapshot
-            .fp
-            .get(1)
-            .copied()
-            .filter(|v| *v >= 0)
-            .unwrap_or(0) as u64;
+        let entries = snapshot.fp.get(1).copied().filter(|v| *v >= 0).unwrap_or(0) as u64;
         Some((size, entries, snapshot.ts))
     });
     *guard = (Some(key), usage);
@@ -1156,10 +1204,15 @@ pub fn quota_usage(path: &Path) -> Option<(u64, u64, u64, u64, String)> {
             .and_then(|text| serde_json::from_str::<QuotaFile>(&text).ok());
         *guard = (Some(key), quota);
     }
-    guard
-        .1
-        .as_ref()
-        .map(|q| (q.used, q.total, q.drive_used, q.photos_used, q.fetched_at.clone()))
+    guard.1.as_ref().map(|q| {
+        (
+            q.used,
+            q.total,
+            q.drive_used,
+            q.photos_used,
+            q.fetched_at.clone(),
+        )
+    })
 }
 
 /// The engine's walk as the tree object, parsed once per file change. Returned
@@ -1209,7 +1262,9 @@ pub fn seed_entries(snapshot: &Path, rel: &str) -> Option<Vec<cli::RemoteEntry>>
             }
             r.as_str()
         } else {
-            let Some(rest) = r.strip_prefix(&prefix) else { continue };
+            let Some(rest) = r.strip_prefix(&prefix) else {
+                continue;
+            };
             if rest.contains('/') || rest.is_empty() {
                 continue;
             }
@@ -1269,8 +1324,7 @@ pub fn load_disk_cache(path: &Path) -> HashMap<String, DiskEntry> {
 pub fn save_disk_cache(path: &Path, cache: &HashMap<String, DiskEntry>) {
     let json = if cache.len() > CLOUD_CACHE_MAX {
         let mut pruned = cache.clone();
-        let mut keys: Vec<(String, f64)> =
-            pruned.iter().map(|(k, v)| (k.clone(), v.ts)).collect();
+        let mut keys: Vec<(String, f64)> = pruned.iter().map(|(k, v)| (k.clone(), v.ts)).collect();
         keys.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
         let drop_n = pruned.len() - CLOUD_CACHE_MAX;
         for (k, _) in keys.iter().take(drop_n) {
@@ -1420,28 +1474,18 @@ fn sign_in_banner(app: &mut CloudView, ui: &mut egui::Ui) {
         .inner_margin(egui::Margin::symmetric(14, 10))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(
-                    rt(message)
-                        .size(13.0),
-                );
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        if signing_in {
-                            ui.label(
-                                rt("Signing in\u{2026}")
-                                    .size(12.5)
-                                    .weak(),
-                            );
-                        } else if widgets::primary_button_hint(
-                            ui,
-                            "Sign in",
-                            "Open the Proton sign-in terminal.",
-                        ) {
-                            app.action_login();
-                        }
-                    },
-                );
+                ui.label(rt(message).size(13.0));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if signing_in {
+                        ui.label(rt("Signing in\u{2026}").size(12.5).weak());
+                    } else if widgets::primary_button_hint(
+                        ui,
+                        "Sign in",
+                        "Open the Proton sign-in terminal.",
+                    ) {
+                        app.action_login();
+                    }
+                });
             });
         });
     ui.add_space(8.0);
@@ -1456,9 +1500,7 @@ fn top_icon_button(ui: &mut egui::Ui, kind: widgets::TopIcon, enabled: bool, hov
             egui::Button::new(rt("")).min_size(egui::vec2(30.0, 30.0)),
         )
         .on_hover_text(hover);
-    resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, enabled, hover)
-    });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, hover));
     let color = if enabled {
         ui.visuals().text_color()
     } else {
@@ -1503,7 +1545,9 @@ fn collapse_segments(segs: &mut Vec<(String, String)>, crumb_w: f32) {
     // [first, "...", last] can overshoot. Shave the last label - it keeps
     // its full path - until the estimate fits.
     while est(segs) > crumb_w - 16.0 {
-        let Some((label, _)) = segs.last_mut() else { break };
+        let Some((label, _)) = segs.last_mut() else {
+            break;
+        };
         let has_ellipsis = label.ends_with('\u{2026}');
         let n = label.chars().count();
         if n <= if has_ellipsis { 6 } else { 5 } {
@@ -1528,10 +1572,20 @@ fn top_row(app: &mut CloudView, ui: &mut egui::Ui) {
         if top_icon_button(ui, widgets::TopIcon::Refresh, true, "Refresh") {
             reload(app);
         }
-        if top_icon_button(ui, widgets::TopIcon::ArrowLeft, has_back && !busy, "Go back") {
+        if top_icon_button(
+            ui,
+            widgets::TopIcon::ArrowLeft,
+            has_back && !busy,
+            "Go back",
+        ) {
             go_back(app);
         }
-        if top_icon_button(ui, widgets::TopIcon::ArrowRight, has_fwd && !busy, "Go forward") {
+        if top_icon_button(
+            ui,
+            widgets::TopIcon::ArrowRight,
+            has_fwd && !busy,
+            "Go forward",
+        ) {
             go_fwd(app);
         }
         ui.add_space(6.0);
@@ -1600,10 +1654,7 @@ fn breadcrumb(app: &mut CloudView, ui: &mut egui::Ui, crumb_w: f32) {
                         .on_hover_text(format!("/{prefix}"));
                 } else {
                     let resp = ui
-                        .add(
-                            egui::Label::new(rt(&label).size(13.5))
-                                .sense(egui::Sense::click()),
-                        )
+                        .add(egui::Label::new(rt(&label).size(13.5)).sense(egui::Sense::click()))
                         .on_hover_text(format!("/{prefix}"));
                     resp.widget_info(|| {
                         egui::WidgetInfo::labeled(
@@ -1622,8 +1673,7 @@ fn breadcrumb(app: &mut CloudView, ui: &mut egui::Ui, crumb_w: f32) {
                     }
                     let keyboard = resp.has_focus()
                         && ui.input(|i| {
-                            i.key_pressed(egui::Key::Enter)
-                                || i.key_pressed(egui::Key::Space)
+                            i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)
                         });
                     if resp.clicked() || keyboard {
                         load(app, prefix.clone(), true, true, true);
@@ -1641,7 +1691,14 @@ const ROW_H: f32 = 34.0;
 /// hand-anchored text) so it is vertically centred and stays flush with the
 /// rows below. The sort direction is a small caret beside the label - the
 /// active column's title is accent-coloured, inactive ones stay muted.
-fn header_cell(app: &mut CloudView, ui: &mut egui::Ui, w: f32, label: &str, col: usize, right: bool) {
+fn header_cell(
+    app: &mut CloudView,
+    ui: &mut egui::Ui,
+    w: f32,
+    label: &str,
+    col: usize,
+    right: bool,
+) {
     let active = app.cloud.sort_col == col;
     let accent = theme::accent(ui.visuals());
     let color = if active {
@@ -1655,7 +1712,11 @@ fn header_cell(app: &mut CloudView, ui: &mut egui::Ui, w: f32, label: &str, col:
         let name = if active {
             format!(
                 "Sort by {label}, {}",
-                if descending { "descending" } else { "ascending" }
+                if descending {
+                    "descending"
+                } else {
+                    "ascending"
+                }
             )
         } else {
             format!("Sort by {label}")
@@ -1682,26 +1743,24 @@ fn header_cell(app: &mut CloudView, ui: &mut egui::Ui, w: f32, label: &str, col:
         child.spacing_mut().item_spacing.x = 4.0;
         if right {
             child.add_space(8.0);
-            child.label(
-                rt(label.to_uppercase())
-                    .size(11.5)
-                    .strong()
-                    .color(color),
-            );
+            child.label(rt(label.to_uppercase()).size(11.5).strong().color(color));
             if active {
-                let c = if app.cloud.sort_desc { "\u{25be}" } else { "\u{25b4}" };
+                let c = if app.cloud.sort_desc {
+                    "\u{25be}"
+                } else {
+                    "\u{25b4}"
+                };
                 child.label(rt(c).size(10.0).color(accent));
             }
         } else {
             child.add_space(32.0);
-            child.label(
-                rt(label.to_uppercase())
-                    .size(11.5)
-                    .strong()
-                    .color(color),
-            );
+            child.label(rt(label.to_uppercase()).size(11.5).strong().color(color));
             if active {
-                let c = if app.cloud.sort_desc { "\u{25be}" } else { "\u{25b4}" };
+                let c = if app.cloud.sort_desc {
+                    "\u{25be}"
+                } else {
+                    "\u{25b4}"
+                };
                 child.label(rt(c).size(10.0).color(accent));
             }
         }
@@ -1724,9 +1783,7 @@ fn header_cell(app: &mut CloudView, ui: &mut egui::Ui, w: f32, label: &str, col:
         );
     }
     let keyboard = resp.has_focus()
-        && ui.input(|i| {
-            i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)
-        });
+        && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space));
     if resp.clicked() || keyboard {
         // Same column flips the order, a new column starts ascending.
         if app.cloud.sort_col == col {
@@ -1746,8 +1803,7 @@ const NAME_MIN_W: f32 = 132.0;
 /// the compositor forces the pane below the layout floor.
 fn column_layout(full_w: f32, gap: f32) -> (f32, bool, bool) {
     let show_size = full_w >= NAME_MIN_W + gap + COL_SIZE_W;
-    let show_mtime =
-        show_size && full_w >= NAME_MIN_W + COL_SIZE_W + COL_MTIME_W + 2.0 * gap;
+    let show_mtime = show_size && full_w >= NAME_MIN_W + COL_SIZE_W + COL_MTIME_W + 2.0 * gap;
     let mut name_w = full_w;
     if show_size {
         name_w -= gap + COL_SIZE_W;
@@ -1839,35 +1895,22 @@ fn table(app: &mut CloudView, ui: &mut egui::Ui) {
                                 ui.add_space(8.0);
                                 ui.label(rt("Loading files\u{2026}").weak());
                             } else if query_active {
-                                ui.label(
-                                    rt("No files match")
-                                        .strong()
-                                        .size(15.0),
-                                );
+                                ui.label(rt("No files match").strong().size(15.0));
                                 ui.add_space(2.0);
                                 ui.label(
-                                    rt(format!(
-                                        "\u{201c}{}\u{201d}",
-                                        app.cloud.query.trim()
-                                    ))
-                                    .size(12.5)
-                                    .weak(),
+                                    rt(format!("\u{201c}{}\u{201d}", app.cloud.query.trim()))
+                                        .size(12.5)
+                                        .weak(),
                                 );
                                 ui.add_space(8.0);
                                 if ui.tbutton("Clear search").clicked() {
                                     app.cloud.query.clear();
                                 }
                             } else if load_failed && app.can_transfer() {
-                                ui.label(
-                                    rt("Couldn't open this folder")
-                                        .strong()
-                                        .size(15.0),
-                                );
+                                ui.label(rt("Couldn't open this folder").strong().size(15.0));
                                 ui.add_space(2.0);
                                 ui.label(
-                                    rt("Check your connection and try again.")
-                                        .size(12.5)
-                                        .weak(),
+                                    rt("Check your connection and try again.").size(12.5).weak(),
                                 );
                                 ui.add_space(8.0);
                                 if ui.tbutton("Retry").clicked() {
@@ -1894,41 +1937,27 @@ fn table(app: &mut CloudView, ui: &mut egui::Ui) {
                                 );
                                 ui.add_space(10.0);
                                 if trash_view {
-                                    ui.label(
-                                        rt("Sign in to see your trash")
-                                            .strong()
-                                            .size(15.0),
-                                    );
+                                    ui.label(rt("Sign in to see your trash").strong().size(15.0));
                                     ui.add_space(2.0);
                                     ui.label(
                                         rt("Deleted files stay here until you sign in.")
-                                        .size(12.5)
-                                        .weak(),
-                                    );
-                                } else {
-                                    ui.label(
-                                        rt("Sign in to see your files")
-                                            .strong()
-                                            .size(15.0),
-                                    );
-                                    ui.add_space(2.0);
-                                    ui.label(
-                                        rt("Your files will appear here after you sign in.")
-                                        .size(12.5)
-                                        .weak(),
-                                    );
-                                }
-                                ui.add_space(8.0);
-                                let signing_in = matches!(
-                                    app.ui_status(),
-                                    crate::health::UiStatus::SigningIn
-                                );
-                                if signing_in {
-                                    ui.label(
-                                        rt("Signing in…")
                                             .size(12.5)
                                             .weak(),
                                     );
+                                } else {
+                                    ui.label(rt("Sign in to see your files").strong().size(15.0));
+                                    ui.add_space(2.0);
+                                    ui.label(
+                                        rt("Your files will appear here after you sign in.")
+                                            .size(12.5)
+                                            .weak(),
+                                    );
+                                }
+                                ui.add_space(8.0);
+                                let signing_in =
+                                    matches!(app.ui_status(), crate::health::UiStatus::SigningIn);
+                                if signing_in {
+                                    ui.label(rt("Signing in…").size(12.5).weak());
                                 } else if widgets::primary_button_hint(ui, "Sign in", "") {
                                     app.action_login();
                                 }
@@ -1963,9 +1992,7 @@ fn table(app: &mut CloudView, ui: &mut egui::Ui) {
                                 ui.add_space(2.0);
                                 if !trash_view {
                                     ui.label(
-                                        rt("Drop files here or use Upload.")
-                                        .size(12.5)
-                                        .weak(),
+                                        rt("Drop files here or use Upload.").size(12.5).weak(),
                                     );
                                 }
                             }
@@ -1986,10 +2013,7 @@ fn table(app: &mut CloudView, ui: &mut egui::Ui) {
                     resp.context_menu(|ui| {
                         if trash_view {
                             if ui
-                                .add_enabled(
-                                    can_transfer,
-                                    egui::Button::new(t("Empty trash")),
-                                )
+                                .add_enabled(can_transfer, egui::Button::new(t("Empty trash")))
                                 .clicked()
                             {
                                 ui.close();
@@ -2049,7 +2073,9 @@ fn table(app: &mut CloudView, ui: &mut egui::Ui) {
                 && app.can_transfer()
                 && !app.cloud.sel.is_empty()
             {
-                *app.dialog = Some(super::Dialog::ConfirmTrash { n: app.cloud.sel.len() });
+                *app.dialog = Some(super::Dialog::ConfirmTrash {
+                    n: app.cloud.sel.len(),
+                });
             }
 
             // F2 renames the one selected item, matching the desktop file
@@ -2140,9 +2166,11 @@ fn row(
         .accesskit_node_builder(resp.id, |n| n.set_selected(selected));
     let visuals = ui.visuals();
     if selected {
-        ui.painter().rect_filled(rect, 2.0, visuals.selection.bg_fill);
+        ui.painter()
+            .rect_filled(rect, 2.0, visuals.selection.bg_fill);
     } else if resp.hovered() {
-        ui.painter().rect_filled(rect, 2.0, visuals.widgets.hovered.bg_fill);
+        ui.painter()
+            .rect_filled(rect, 2.0, visuals.widgets.hovered.bg_fill);
     }
     if resp.has_focus() {
         let ring = if selected {
@@ -2206,14 +2234,18 @@ fn row(
         egui::pos2(rect.left() + 32.0, rect.top()),
         egui::vec2((name_w - 40.0).max(24.0), height),
     );
-    let name_text = elide_fit(ui, &e.name, egui::FontId::proportional(14.0), name_rect.width());
+    let name_text = elide_fit(
+        ui,
+        &e.name,
+        egui::FontId::proportional(14.0),
+        name_rect.width(),
+    );
     let mut name_ui = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(name_rect)
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
-    let name_resp =
-        name_ui.label(rt(name_text).size(14.0).color(name_color));
+    let name_resp = name_ui.label(rt(name_text).size(14.0).color(name_color));
     name_resp.context_menu(|ui| row_menu_body(app, ui, menu_item));
 
     // Size (right-aligned, files only).
@@ -2228,8 +2260,7 @@ fn row(
                 .layout(egui::Layout::right_to_left(egui::Align::Center)),
         );
         size_ui.add_space(8.0);
-        let size_resp =
-            size_ui.label(rt(fmt_size(e.size)).size(12.5).color(weak));
+        let size_resp = size_ui.label(rt(fmt_size(e.size)).size(12.5).color(weak));
         size_resp.context_menu(|ui| row_menu_body(app, ui, menu_item));
     }
 
@@ -2245,8 +2276,7 @@ fn row(
                 .layout(egui::Layout::right_to_left(egui::Align::Center)),
         );
         mtime_ui.add_space(8.0);
-        let mtime_resp =
-            mtime_ui.label(rt(e.mtime.clone()).size(12.5).color(weak));
+        let mtime_resp = mtime_ui.label(rt(e.mtime.clone()).size(12.5).color(weak));
         mtime_resp.context_menu(|ui| row_menu_body(app, ui, menu_item));
     }
 
@@ -2260,16 +2290,17 @@ fn row(
     // selects the item, while drag-to-select-text still works.
     let raw_click = pointer_over_row && ui.input(|i| i.pointer.primary_clicked());
     let raw_double = pointer_over_row
-        && ui.input(|i| i.pointer.button_double_clicked(egui::PointerButton::Primary));
+        && ui.input(|i| {
+            i.pointer
+                .button_double_clicked(egui::PointerButton::Primary)
+        });
 
     // Selection: plain click replaces, ctrl toggles, shift ranges; Qt also
     // moved the current item when right-clicking outside the selection.
     // AccessKit activation is a fake primary click, which clicked_by ignores,
     // so ask for the action explicitly.
     let at_click = app.dialog.is_none()
-        && ui.input(|i| {
-            i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Click)
-        });
+        && ui.input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Click));
     if app.dialog.is_none()
         && (resp.clicked_by(egui::PointerButton::Primary) || raw_click || at_click)
     {
@@ -2325,16 +2356,10 @@ fn row(
     if resp.gained_focus() {
         resp.scroll_to_me(Some(egui::Align::Center));
     }
-    if app.dialog.is_none()
-        && resp.has_focus()
-        && ui.input(|i| i.key_pressed(egui::Key::Enter))
-    {
+    if app.dialog.is_none() && resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
         *open_rel = Some(e.rel.clone());
     }
-    if app.dialog.is_none()
-        && resp.has_focus()
-        && ui.input(|i| i.key_pressed(egui::Key::Space))
-    {
+    if app.dialog.is_none() && resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Space)) {
         if let Some(pos) = app.cloud.sel.iter().position(|r| r == &e.rel) {
             app.cloud.sel.remove(pos);
         } else {
@@ -2409,12 +2434,7 @@ fn row_menu_body(app: &mut CloudView, ui: &mut egui::Ui, menu_item: &mut Option<
             *menu_item = Some("refresh");
         }
     } else if sel.len() == 1 {
-        let entry = app
-            .cloud
-            .entries
-            .iter()
-            .find(|x| x.rel == sel[0])
-            .cloned();
+        let entry = app.cloud.entries.iter().find(|x| x.rel == sel[0]).cloned();
         if let Some(it) = entry {
             if it.dir && ui.tbutton("Open").clicked() {
                 ui.close();
@@ -2547,10 +2567,14 @@ fn apply_menu_item(app: &mut CloudView, item: Option<&'static str>) {
             picker_expand(app, rel);
         }
         Some("trash") => {
-            *app.dialog = Some(super::Dialog::ConfirmTrash { n: app.cloud.sel.len() });
+            *app.dialog = Some(super::Dialog::ConfirmTrash {
+                n: app.cloud.sel.len(),
+            });
         }
         Some("delete") => {
-            *app.dialog = Some(super::Dialog::ConfirmDelete { n: app.cloud.sel.len() });
+            *app.dialog = Some(super::Dialog::ConfirmDelete {
+                n: app.cloud.sel.len(),
+            });
         }
         Some("emptytrash") => {
             *app.dialog = Some(super::Dialog::ConfirmEmptyTrash);
@@ -2562,7 +2586,11 @@ fn apply_menu_item(app: &mut CloudView, item: Option<&'static str>) {
             let it = rel.and_then(|r| app.cloud.entries.iter().find(|e| e.rel == r).cloned());
             if let Some(it) = it {
                 let kind = if it.dir { "Folder" } else { "File" };
-                let size = if it.dir { "-".to_string() } else { fmt_size(it.size) };
+                let size = if it.dir {
+                    "-".to_string()
+                } else {
+                    fmt_size(it.size)
+                };
                 let body = format!(
                     "Name: {}\nType: {}\nSize: {}\nModified: {}\nLocation: /{}",
                     it.name, kind, size, it.mtime, it.rel
@@ -2608,8 +2636,7 @@ fn bottom_row(app: &mut CloudView, ui: &mut egui::Ui) {
         .collect();
     let docs_only = !sel.is_empty() && sel.iter().all(|e| e.doc);
     let can_transfer = app.can_transfer();
-    let dl_enabled =
-        !sel.is_empty() && !docs_only && !trash_view && !busy && can_transfer;
+    let dl_enabled = !sel.is_empty() && !docs_only && !trash_view && !busy && can_transfer;
     let query = app.cloud.query.trim().to_lowercase();
     let visible = app
         .cloud
@@ -2626,10 +2653,13 @@ fn bottom_row(app: &mut CloudView, ui: &mut egui::Ui) {
     if sel.is_empty() {
         ui.horizontal(|ui| {
             let short = widgets::elide(&status, 52);
-            let resp = ui
-                .add(egui::Label::new(rt(short).size(12.5).weak()).truncate());
+            let resp = ui.add(egui::Label::new(rt(short).size(12.5).weak()).truncate());
             if resp.hovered() {
-                let full = if status_tip.is_empty() { status } else { status_tip };
+                let full = if status_tip.is_empty() {
+                    status
+                } else {
+                    status_tip
+                };
                 resp.clone().on_hover_text(full);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -2641,11 +2671,7 @@ fn bottom_row(app: &mut CloudView, ui: &mut egui::Ui) {
 
     let mut menu_item: Option<&'static str> = None;
     ui.horizontal_wrapped(|ui| {
-        ui.label(
-            rt(format!("{} selected", sel.len()))
-                .strong()
-                .size(12.5),
-        );
+        ui.label(rt(format!("{} selected", sel.len())).strong().size(12.5));
         ui.separator();
         if !trash_view {
             // Keyboard route to the row context menu: Tab reaches this
@@ -2701,10 +2727,7 @@ fn bottom_row(app: &mut CloudView, ui: &mut egui::Ui) {
                 pick_download(app);
             }
             if ui
-                .add_enabled(
-                    !busy && can_transfer,
-                    egui::Button::new(t("Move to trash")),
-                )
+                .add_enabled(!busy && can_transfer, egui::Button::new(t("Move to trash")))
                 .on_hover_text("Move the selected items to the Proton trash")
                 .clicked()
             {
@@ -2724,11 +2747,13 @@ fn bottom_row(app: &mut CloudView, ui: &mut egui::Ui) {
         if !status.is_empty() {
             ui.separator();
             let short = widgets::elide(&status, 32);
-            let resp = ui.add(
-                egui::Label::new(rt(short).size(12.0).weak()).truncate(),
-            );
+            let resp = ui.add(egui::Label::new(rt(short).size(12.0).weak()).truncate());
             if resp.hovered() {
-                let full = if status_tip.is_empty() { status } else { status_tip };
+                let full = if status_tip.is_empty() {
+                    status
+                } else {
+                    status_tip
+                };
                 resp.on_hover_text(full);
             }
         }
@@ -2906,10 +2931,8 @@ pub fn nav_ui(app: &mut CloudView, ui: &mut egui::Ui) {
 /// to open the folder tree — DonnieDice/Proton's section row.
 fn my_files_row(app: &mut CloudView, ui: &mut egui::Ui, root_open: bool) {
     let active = *app.page == super::Page::Cloud && !app.cloud.trash_view;
-    let (rect, resp) = ui.allocate_exact_size(
-        egui::vec2(ui.available_width(), 36.0),
-        egui::Sense::click(),
-    );
+    let (rect, resp) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 36.0), egui::Sense::click());
     let fill = if active {
         theme::accent_soft(ui.visuals())
     } else if resp.hovered() {
@@ -2930,7 +2953,8 @@ fn my_files_row(app: &mut CloudView, ui: &mut egui::Ui, root_open: bool) {
         n.set_selected(active);
     });
     if fill != egui::Color32::TRANSPARENT {
-        ui.painter().rect_filled(rect, egui::CornerRadius::same(9), fill);
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::same(9), fill);
     }
     if resp.gained_focus() {
         resp.scroll_to_me(Some(egui::Align::Center));
@@ -2969,15 +2993,12 @@ fn my_files_row(app: &mut CloudView, ui: &mut egui::Ui, root_open: bool) {
         egui::FontId::proportional(11.0),
         color,
     );
-    let at_click = ui.input(|i| {
-        i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Click)
-    });
-    let expand = ui.input(|i| {
-        i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Expand)
-    });
-    let collapse = ui.input(|i| {
-        i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Collapse)
-    });
+    let at_click =
+        ui.input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Click));
+    let expand =
+        ui.input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Expand));
+    let collapse =
+        ui.input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Collapse));
     if resp.clicked_by(egui::PointerButton::Primary) || at_click {
         resp.request_focus();
         if let Some(pos) = resp.interact_pointer_pos() {
@@ -3030,10 +3051,8 @@ fn tree_rows(app: &mut CloudView, ui: &mut egui::Ui, parent: &str, depth: usize)
         let open = app.cloud.tree_open.contains(&r);
         let active = in_files && app.cloud.rel == r;
         let indent = 16.0 + depth as f32 * 14.0;
-        let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(ui.available_width(), 26.0),
-            egui::Sense::click(),
-        );
+        let (rect, resp) =
+            ui.allocate_exact_size(egui::vec2(ui.available_width(), 26.0), egui::Sense::click());
         let fill = if active {
             theme::accent_soft(ui.visuals())
         } else if resp.hovered() {
@@ -3050,7 +3069,8 @@ fn tree_rows(app: &mut CloudView, ui: &mut egui::Ui, parent: &str, depth: usize)
             n.set_selected(active);
         });
         if fill != egui::Color32::TRANSPARENT {
-            ui.painter().rect_filled(rect, egui::CornerRadius::same(7), fill);
+            ui.painter()
+                .rect_filled(rect, egui::CornerRadius::same(7), fill);
         }
         if resp.has_focus() {
             ui.painter().rect_stroke(
@@ -3095,15 +3115,12 @@ fn tree_rows(app: &mut CloudView, ui: &mut egui::Ui, parent: &str, depth: usize)
         if truncated {
             let _ = resp.clone().on_hover_text(&e.name);
         }
-        let at_click = ui.input(|i| {
-            i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Click)
-        });
-        let expand = ui.input(|i| {
-            i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Expand)
-        });
-        let collapse = ui.input(|i| {
-            i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Collapse)
-        });
+        let at_click =
+            ui.input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Click));
+        let expand =
+            ui.input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Expand));
+        let collapse = ui
+            .input(|i| i.has_accesskit_action_request(resp.id, egui::accesskit::Action::Collapse));
         if resp.clicked_by(egui::PointerButton::Primary) || at_click {
             resp.request_focus();
             if let Some(pos) = resp.interact_pointer_pos() {
@@ -3151,10 +3168,8 @@ mod tests {
     #[test]
     fn seed_entries_matches_the_engine_snapshot_format() {
         use super::seed_entries;
-        let path = std::env::temp_dir().join(format!(
-            "pd-snapshot-test-{}.json",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("pd-snapshot-test-{}.json", std::process::id()));
         let json = r#"{"sig":"/my-files||","fp":[],"ts":0.0,"tree":{
             "A":{"uid":"u1","type":"dir","mtime":"2026-01-02T03:04:05.000Z","size":null,"doc":false},
             "A/b.txt":{"uid":"u2","type":"file","mtime":"2026-01-02T03:04:05.000Z","size":12,"doc":false},
@@ -3220,7 +3235,12 @@ mod tests {
     #[test]
     fn survivors_keep_their_original_paths() {
         let mut segs: Vec<(String, String)> = (1..=8)
-            .map(|i| (format!("segment-{i:02}"), format!("UUM-Bungalow/folder/{i}")))
+            .map(|i| {
+                (
+                    format!("segment-{i:02}"),
+                    format!("UUM-Bungalow/folder/{i}"),
+                )
+            })
             .collect();
         let original: Vec<(String, String)> = segs.clone();
         collapse_segments(&mut segs, 300.0);

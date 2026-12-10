@@ -34,7 +34,10 @@ fn nix_wrapper_or_self(path: std::path::PathBuf) -> std::path::PathBuf {
     let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
         return path;
     };
-    if let Some(stripped) = name.strip_prefix('.').and_then(|n| n.strip_suffix("-wrapped")) {
+    if let Some(stripped) = name
+        .strip_prefix('.')
+        .and_then(|n| n.strip_suffix("-wrapped"))
+    {
         let wrapper = dir.join(stripped);
         if wrapper.is_file() {
             return wrapper;
@@ -106,10 +109,7 @@ pub fn refresh_entries(paths: &Paths) {
 
 pub fn set_autostart(paths: &Paths, on: bool) -> bool {
     if on {
-        if std::fs::create_dir_all(
-            paths.autostart_file.parent().unwrap_or(Path::new(".")),
-        )
-        .is_err()
+        if std::fs::create_dir_all(paths.autostart_file.parent().unwrap_or(Path::new("."))).is_err()
         {
             return false;
         }
@@ -135,10 +135,8 @@ pub fn menu_installed(paths: &Paths) -> bool {
 
 pub fn set_menu(paths: &Paths, on: bool) -> bool {
     let ok = if on {
-        if std::fs::create_dir_all(
-            paths.menu_desktop_file.parent().unwrap_or(Path::new(".")),
-        )
-        .is_err()
+        if std::fs::create_dir_all(paths.menu_desktop_file.parent().unwrap_or(Path::new(".")))
+            .is_err()
         {
             false
         } else {
@@ -254,10 +252,9 @@ fn window_is_floating(clients_json: &str, pid: u32) -> bool {
 fn window_address(clients_json: &str, pid: u32) -> Option<String> {
     let clients: serde_json::Value = serde_json::from_str(clients_json).ok()?;
     clients.as_array()?.iter().find_map(|client| {
-        (client["pid"].as_u64() == Some(u64::from(pid))
-            && client["mapped"].as_bool() == Some(true))
-        .then(|| client["address"].as_str().map(str::to_owned))
-        .flatten()
+        (client["pid"].as_u64() == Some(u64::from(pid)) && client["mapped"].as_bool() == Some(true))
+            .then(|| client["address"].as_str().map(str::to_owned))
+            .flatten()
     })
 }
 
@@ -369,7 +366,10 @@ mod tests {
         // An up-to-date entry is left byte-identical.
         let before = std::fs::read_to_string(&paths.autostart_file).unwrap();
         refresh_entries(&paths);
-        assert_eq!(std::fs::read_to_string(&paths.autostart_file).unwrap(), before);
+        assert_eq!(
+            std::fs::read_to_string(&paths.autostart_file).unwrap(),
+            before
+        );
 
         let _ = std::fs::remove_dir_all(&tmp);
     }

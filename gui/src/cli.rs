@@ -19,16 +19,16 @@ pub fn resolve_cli() -> Option<PathBuf> {
         cands.push(PathBuf::from(dir).join("usr/bin/proton-drive"));
     }
     if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent() {
-            cands.push(dir.join("../usr/bin/proton-drive"));
-            if let Ok(ver) = std::env::var("VERSION")
-                && let Ok(plat) = std::env::var("PLATFORM") {
-                    cands.push(
-                        dir.join(format!("../download/proton-drive-{ver}-{plat}")),
-                    );
-                }
-            cands.push(dir.join("proton-drive"));
+        && let Some(dir) = exe.parent()
+    {
+        cands.push(dir.join("../usr/bin/proton-drive"));
+        if let Ok(ver) = std::env::var("VERSION")
+            && let Ok(plat) = std::env::var("PLATFORM")
+        {
+            cands.push(dir.join(format!("../download/proton-drive-{ver}-{plat}")));
         }
+        cands.push(dir.join("proton-drive"));
+    }
     if let Some(home) = dirs::home_dir() {
         cands.push(home.join(".local/bin/proton-drive"));
     }
@@ -39,7 +39,9 @@ pub fn resolve_cli() -> Option<PathBuf> {
 }
 
 fn executable(path: &Path) -> bool {
-    let Ok(meta) = path.metadata() else { return false };
+    let Ok(meta) = path.metadata() else {
+        return false;
+    };
     if !meta.is_file() {
         return false;
     }
@@ -85,9 +87,7 @@ fn run_cli_wait(
     wait: Duration,
 ) -> Result<exec::Output, String> {
     let Some(_lock) = crate::clilock::CliLock::acquire(&lock_path(), wait) else {
-        return Err(
-            "the official CLI is busy; try again in a moment".to_string(),
-        );
+        return Err("the official CLI is busy; try again in a moment".to_string());
     };
     exec::run(&cli.to_string_lossy(), args, timeout)
 }
@@ -165,7 +165,10 @@ pub fn fetch_identity_waiting(cli: &Path) -> Identity {
 }
 
 fn fetch_identity_with_wait(cli: &Path, wait: Duration) -> Identity {
-    let mut out = Identity { version: "?".into(), ..Default::default() };
+    let mut out = Identity {
+        version: "?".into(),
+        ..Default::default()
+    };
     let v = cli_version(cli);
     out.version = if v.is_empty() { "?".into() } else { v };
     match run_cli_wait(
@@ -178,7 +181,9 @@ fn fetch_identity_with_wait(cli: &Path, wait: Duration) -> Identity {
             // The root listing is an array; take the first entry with an email
             // (mirrors the PyQt loop over `json.loads(r.stdout)`).
             if let Ok(entries) = serde_json::from_str::<Vec<FsList>>(&o.stdout) {
-                out.email = entries.into_iter().find_map(|e| e.owned_by.and_then(|ob| ob.email));
+                out.email = entries
+                    .into_iter()
+                    .find_map(|e| e.owned_by.and_then(|ob| ob.email));
                 out.logged_in = out.email.is_some();
             }
         }
@@ -225,7 +230,9 @@ fn is_trash_marker(name: &str) -> bool {
 /// Folders one level below `rel_path` (the selective-sync picker) as
 /// `(name, rel)`, case-insensitive sort - `fetch_remote_folders` parity.
 pub fn fetch_remote_folders(remote_root: &str, rel_path: &str) -> Vec<(String, String)> {
-    let Some(cli) = resolve_cli() else { return Vec::new() };
+    let Some(cli) = resolve_cli() else {
+        return Vec::new();
+    };
     let rpath = if rel_path.is_empty() {
         remote_root.to_string()
     } else {
@@ -379,7 +386,8 @@ fn parse_entries(json: &str, rel_path: &str, trash: bool) -> Result<Vec<RemoteEn
     }
     // PyQt: sorted by (folders first, then name case-insensitively).
     out.sort_by(|a, b| {
-        b.dir.cmp(&a.dir) // folders (dir=true) sort first
+        b.dir
+            .cmp(&a.dir) // folders (dir=true) sort first
             .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
     Ok(out)
@@ -586,8 +594,7 @@ pub fn download_photos(uids: &[String], dir: &std::path::Path) -> Result<usize, 
     if uids.is_empty() {
         return Ok(0);
     }
-    std::fs::create_dir_all(dir)
-        .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     arm_photo_hold(dir, &crate::paths::resolve().state_dir);
     let Some(cli) = resolve_cli() else {
         return Err("proton-drive CLI not found".into());
@@ -602,9 +609,17 @@ pub fn download_photos(uids: &[String], dir: &std::path::Path) -> Result<usize, 
 }
 
 fn cli_err(o: &exec::Output) -> String {
-    let src = if o.stderr.trim().is_empty() { &o.stdout } else { &o.stderr };
+    let src = if o.stderr.trim().is_empty() {
+        &o.stdout
+    } else {
+        &o.stderr
+    };
     let s: String = src.trim().chars().take(200).collect();
-    if s.is_empty() { "list failed".to_string() } else { s }
+    if s.is_empty() {
+        "list failed".to_string()
+    } else {
+        s
+    }
 }
 
 /// Everything inside `rel` (folders first) for the Cloud browser - the PyQt
@@ -612,7 +627,7 @@ fn cli_err(o: &exec::Output) -> String {
 /// status line.
 pub fn fetch_remote_entries(remote_root: &str, rel: &str) -> Result<Vec<RemoteEntry>, String> {
     let Some(cli) = resolve_cli() else {
-        return Err("proton-drive CLI not found".into())
+        return Err("proton-drive CLI not found".into());
     };
     let rpath = rpath(remote_root, rel);
     let o = run_cli(
@@ -629,7 +644,7 @@ pub fn fetch_remote_entries(remote_root: &str, rel: &str) -> Result<Vec<RemoteEn
 /// Items sitting in the Proton trash (flat view) - PyQt `fetch_trash_entries`.
 pub fn fetch_trash_entries() -> Result<Vec<RemoteEntry>, String> {
     let Some(cli) = resolve_cli() else {
-        return Err("proton-drive CLI not found".into())
+        return Err("proton-drive CLI not found".into());
     };
     let o = run_cli(
         &cli,
@@ -776,7 +791,9 @@ mod tests {
 {"uid":"b","name":{"ok":true,"value":"docs"},"type":"folder"}
 ]"#;
         let entries: Vec<FsList> = serde_json::from_str(json).unwrap();
-        let email = entries.into_iter().find_map(|e| e.owned_by.and_then(|ob| ob.email));
+        let email = entries
+            .into_iter()
+            .find_map(|e| e.owned_by.and_then(|ob| ob.email));
         assert_eq!(email.as_deref(), Some("zhafribs@gmail.com"));
     }
 
@@ -838,7 +855,11 @@ mod tests {
             {"name":{"value":"no-uid.png"}}
         ]"#;
         let out = parse_photos(json).unwrap();
-        assert_eq!(out.len(), 2, "undecryptable names and uid-less rows are skipped");
+        assert_eq!(
+            out.len(),
+            2,
+            "undecryptable names and uid-less rows are skipped"
+        );
         assert_eq!(out[0].name, "b.png"); // newest capture first
         assert_eq!(out[0].capture, "2026-08-21 12:55");
         assert_eq!((out[0].width, out[0].height), (1920, 1080));

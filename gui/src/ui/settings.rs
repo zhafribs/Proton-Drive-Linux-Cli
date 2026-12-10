@@ -2,8 +2,8 @@
 //! updates, install helpers, advanced tuning - plus the conf/unit write flow
 //! (`do_save`), all with the PyQt app's exact labels and validations.
 
-use crate::i18n::{rt, t, TrUi};
 use super::{AppCtx, Dialog, Toast, UpdateUi, widgets};
+use crate::i18n::{TrUi, rt, t};
 use crate::{conf, desktop, service, theme};
 use eframe::egui;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
@@ -418,9 +418,7 @@ fn save_bar(app: &mut SettingsView, ui: &mut egui::Ui) {
         }
         let discard_resp = ui
             .tbutton("Discard all changes")
-            .on_hover_text(
-                "Restores all settings, including appearance and notification changes.",
-            );
+            .on_hover_text("Restores all settings, including appearance and notification changes.");
         if discard_resp.clicked() {
             discard(app);
         }
@@ -500,16 +498,16 @@ fn start_symlink_check(app: &mut SettingsView) {
 }
 
 fn scan_symlinks(root: &std::path::Path) -> Result<Vec<String>, String> {
-    let meta = std::fs::symlink_metadata(root)
-        .map_err(|e| format!("reading {}: {e}", root.display()))?;
+    let meta =
+        std::fs::symlink_metadata(root).map_err(|e| format!("reading {}: {e}", root.display()))?;
     if !meta.is_dir() || meta.file_type().is_symlink() {
         return Err(format!("{} is not a folder", root.display()));
     }
     let mut out = Vec::new();
     let mut stack = vec![(root.to_path_buf(), String::new())];
     while let Some((dir, base)) = stack.pop() {
-        let entries = std::fs::read_dir(&dir)
-            .map_err(|e| format!("reading {}: {e}", dir.display()))?;
+        let entries =
+            std::fs::read_dir(&dir).map_err(|e| format!("reading {}: {e}", dir.display()))?;
         for entry in entries.flatten() {
             let name = entry.file_name();
             let Some(name) = name.to_str() else {
@@ -562,7 +560,12 @@ pub fn on_symlink_scan(
             }
         }
         Ok(links) => {
-            let shown = links.iter().take(12).cloned().collect::<Vec<_>>().join("\n");
+            let shown = links
+                .iter()
+                .take(12)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n");
             let more = links.len().saturating_sub(12);
             let body = format!(
                 "Found {} symlink(s) in the sync folder:\n\n{}{}\n\nRemove them, or add matching names to Never sync, then Save again. The engine stops the cycle instead of guessing when it meets a symlink.",
@@ -616,7 +619,11 @@ fn discard(app: &mut SettingsView) {
     if let Some(base) = app.prefs_baseline.clone() {
         // Window size and sidebar width are layout state, not settings; they
         // change while the user works and must not snap back on Discard.
-        let (w, h, nav) = (app.ctx.prefs.window_w, app.ctx.prefs.window_h, app.ctx.prefs.nav_width);
+        let (w, h, nav) = (
+            app.ctx.prefs.window_w,
+            app.ctx.prefs.window_h,
+            app.ctx.prefs.nav_width,
+        );
         app.ctx.prefs = base;
         app.ctx.prefs.set_window_size(w, h);
         app.ctx.prefs.set_nav_width(nav);
@@ -637,10 +644,7 @@ fn discard(app: &mut SettingsView) {
 
 /// True when Save would change either sync root. The confirmation dialog
 /// uses this to warn that history is archived and cloud caches are dropped.
-pub fn root_change_pending(
-    conf: &BTreeMap<String, String>,
-    draft: &Draft,
-) -> bool {
+pub fn root_change_pending(conf: &BTreeMap<String, String>, draft: &Draft) -> bool {
     conf.get("PROTON_SYNC_LOCAL") != Some(&draft.local)
         || conf.get("PROTON_SYNC_REMOTE") != Some(&draft.remote)
 }
@@ -705,8 +709,8 @@ pub fn do_save(app: &mut SettingsView, ctx: &egui::Context) {
         .map(str::to_string)
         .collect();
 
-    let conf_changed = values.iter().any(|(k, v)| app.ctx.conf.get(k) != Some(v))
-        || extras != app.ctx.conf_extras;
+    let conf_changed =
+        values.iter().any(|(k, v)| app.ctx.conf.get(k) != Some(v)) || extras != app.ctx.conf_extras;
     let root_changed = root_change_pending(&app.ctx.conf, app.draft);
     conf::write(&app.ctx.paths.conf_file, &values, &extras);
     if root_changed {
@@ -733,9 +737,8 @@ pub fn do_save(app: &mut SettingsView, ctx: &egui::Context) {
     app.ctx.prefs.set_bool("updates_auto", updates_auto);
     if updates_auto {
         if app.upd.next_check.is_none() {
-            app.upd.next_check = Some(
-                std::time::Instant::now() + std::time::Duration::from_secs(5),
-            );
+            app.upd.next_check =
+                Some(std::time::Instant::now() + std::time::Duration::from_secs(5));
         }
     } else {
         app.upd.next_check = None;
@@ -852,8 +855,7 @@ fn flag(b: bool) -> String {
 fn folder_card(app: &mut SettingsView, ui: &mut egui::Ui) {
     widgets::card(ui, Some("Where your files live"), |ui| {
         ui.horizontal(|ui| {
-            let (r, _) =
-                ui.allocate_exact_size(egui::vec2(26.0, 26.0), egui::Sense::hover());
+            let (r, _) = ui.allocate_exact_size(egui::vec2(26.0, 26.0), egui::Sense::hover());
             widgets::nav_icon(
                 ui.painter(),
                 egui::Rect::from_center_size(r.center(), egui::vec2(20.0, 20.0)),
@@ -922,11 +924,7 @@ fn what_syncs_card(app: &mut SettingsView, ui: &mut egui::Ui) {
                 if ui.tbutton("Refresh folder list").clicked() {
                     refresh_roots(app);
                 }
-                ui.label(
-                    rt(app.draft.sel_hint.clone())
-                        .size(12.0)
-                        .weak(),
-                );
+                ui.label(rt(app.draft.sel_hint.clone()).size(12.0).weak());
             });
         }
 
@@ -1150,8 +1148,10 @@ fn background_card(app: &mut SettingsView, ui: &mut egui::Ui) {
         }
         if !app.tray_present {
             ui.label(
-                rt(t("No system tray is available on this desktop. Closing quits, and \
-                     the quiet-start option is ignored."))
+                rt(t(
+                    "No system tray is available on this desktop. Closing quits, and \
+                     the quiet-start option is ignored.",
+                ))
                 .size(11.5)
                 .weak(),
             );
@@ -1173,7 +1173,10 @@ fn background_card(app: &mut SettingsView, ui: &mut egui::Ui) {
             );
         } else {
             let mut v = app.draft.autostart;
-            if ui.tcheckbox(&mut v, "Start syncing when I log in").changed() {
+            if ui
+                .tcheckbox(&mut v, "Start syncing when I log in")
+                .changed()
+            {
                 app.draft.autostart = v;
                 app.draft.autostart_touched = true;
             }
@@ -1244,10 +1247,7 @@ fn appearance_card(app: &mut SettingsView, ui: &mut egui::Ui) {
                         (crate::prefs::ColorSource::Proton, "Proton"),
                         (crate::prefs::ColorSource::System, "My system"),
                     ] {
-                        if ui
-                            .tselectable_value(&mut source, value, label)
-                            .changed()
-                        {
+                        if ui.tselectable_value(&mut source, value, label).changed() {
                             app.ctx.prefs.set("colors", value.as_str());
                             *app.style_dirty = true;
                         }
@@ -1272,10 +1272,7 @@ fn appearance_card(app: &mut SettingsView, ui: &mut egui::Ui) {
             egui::ComboBox::from_id_salt("language")
                 .selected_text(app.draft.language.label())
                 .show_ui(ui, |ui| {
-                    for lang in [
-                        crate::i18n::Language::English,
-                        crate::i18n::Language::Malay,
-                    ] {
+                    for lang in [crate::i18n::Language::English, crate::i18n::Language::Malay] {
                         if ui
                             .tselectable_value(&mut app.draft.language, lang, lang.label())
                             .changed()
@@ -1288,8 +1285,10 @@ fn appearance_card(app: &mut SettingsView, ui: &mut egui::Ui) {
                 });
         });
         ui.label(
-            rt(t("Bahasa Melayu currently covers first-run setup, the sidebar, \
-                 status and Home; other pages remain English."))
+            rt(t(
+                "Bahasa Melayu currently covers first-run setup, the sidebar, \
+                 status and Home; other pages remain English.",
+            ))
             .size(11.0)
             .weak(),
         );
@@ -1371,8 +1370,8 @@ fn appearance_card(app: &mut SettingsView, ui: &mut egui::Ui) {
                     ui.add_space(2.0);
                     ui.label(
                         rt("50% is the minimum; text is very small on a 1080p display.")
-                        .size(11.5)
-                        .weak(),
+                            .size(11.5)
+                            .weak(),
                     );
                 }
                 if changed || apply {
@@ -1394,16 +1393,20 @@ fn updates_card(app: &mut SettingsView, ui: &mut egui::Ui) {
     widgets::card(ui, Some("Updates"), |ui| {
         if crate::paths::in_flatpak() {
             ui.label(
-                rt(t("This Flatpak is updated by your software center. The app still \
-                     checks for new versions so you can see when one is available."))
+                rt(t(
+                    "This Flatpak is updated by your software center. The app still \
+                     checks for new versions so you can see when one is available.",
+                ))
                 .size(11.5)
                 .weak(),
             );
             ui.add_space(4.0);
         } else if crate::paths::in_arch_package() {
             ui.label(
-                rt(t("Installing asks for your password through polkit. Without a \
-                     polkit agent, the app shows the pacman command to run."))
+                rt(t(
+                    "Installing asks for your password through polkit. Without a \
+                     polkit agent, the app shows the pacman command to run.",
+                ))
                 .size(11.5)
                 .weak(),
             );
@@ -1419,8 +1422,10 @@ fn updates_card(app: &mut SettingsView, ui: &mut egui::Ui) {
         }
         if !crate::release::updater_feed_trusted() {
             ui.label(
-                rt(t("This build does not trust its update feed; download the latest \
-                     release manually."))
+                rt(t(
+                    "This build does not trust its update feed; download the latest \
+                     release manually.",
+                ))
                 .size(11.0)
                 .color(crate::theme::ERROR),
             );
@@ -1452,8 +1457,10 @@ fn install_card(app: &mut SettingsView, ui: &mut egui::Ui) {
     widgets::card(ui, Some("Installing on Linux"), |ui| {
         if crate::paths::in_flatpak() {
             ui.label(
-                rt(t("Managed by Flatpak: the menu entry, updates and login all \
-                     belong to the sandbox. Sync starts when this window opens."))
+                rt(t(
+                    "Managed by Flatpak: the menu entry, updates and login all \
+                     belong to the sandbox. Sync starts when this window opens.",
+                ))
                 .size(11.5)
                 .weak(),
             );
@@ -1529,7 +1536,9 @@ fn env_card(app: &mut SettingsView, ui: &mut egui::Ui) {
     widgets::card(ui, Some("Extra environment variables"), |ui| {
         ui.add(
             egui::TextEdit::multiline(&mut app.draft.env_text)
-                .hint_text(rt("One KEY=VALUE per line, e.g.\nHTTPS_PROXY=http://proxy:3128"))
+                .hint_text(rt(
+                    "One KEY=VALUE per line, e.g.\nHTTPS_PROXY=http://proxy:3128",
+                ))
                 .desired_rows(3)
                 .desired_width(f32::INFINITY),
         );
@@ -1620,8 +1629,7 @@ fn sel_row(app: &mut SettingsView, ui: &mut egui::Ui, rel: &str, label: &str) {
             if resp.clicked()
                 || (resp.has_focus()
                     && ui.input(|i| {
-                        i.key_pressed(egui::Key::Enter)
-                            || i.key_pressed(egui::Key::Space)
+                        i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)
                     }))
             {
                 if expanded {
@@ -1645,11 +1653,7 @@ fn sel_row(app: &mut SettingsView, ui: &mut egui::Ui, rel: &str, label: &str) {
         };
         let resp = ui.add(egui::Label::new(glyph).sense(egui::Sense::click()));
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::Role::CheckBox,
-                ui.is_enabled(),
-                label,
-            )
+            egui::WidgetInfo::labeled(egui::Role::CheckBox, ui.is_enabled(), label)
         });
         let toggled = if partial {
             egui::accesskit::Toggled::Mixed
@@ -1673,10 +1677,7 @@ fn sel_row(app: &mut SettingsView, ui: &mut egui::Ui, rel: &str, label: &str) {
         }
         if resp.clicked()
             || (resp.has_focus()
-                && ui.input(|i| {
-                    i.key_pressed(egui::Key::Enter)
-                        || i.key_pressed(egui::Key::Space)
-                }))
+                && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)))
         {
             app.draft.toggle_node(rel);
         }
@@ -1787,10 +1788,7 @@ mod tests {
 
     #[test]
     fn symlink_preflight_lists_links_without_following_them() {
-        let root = std::env::temp_dir().join(format!(
-            "pd-symlink-check-{}",
-            std::process::id()
-        ));
+        let root = std::env::temp_dir().join(format!("pd-symlink-check-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("sub")).unwrap();
         std::fs::write(root.join("keep.txt"), b"x").unwrap();

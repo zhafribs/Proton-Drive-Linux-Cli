@@ -139,7 +139,6 @@ unhandled="$(
 [ -n "$unhandled" ] && note "upstream also publishes (not packaged here): $unhandled"
 
 CURRENT_VERSION="$(lock_get VERSION)"
-CURRENT_RELEASE_DATE="$(lock_get RELEASE_DATE)"
 changed=0
 [ "$CURRENT_VERSION" = "$PAGE_VERSION" ] || changed=1
 for platform in "${REQUIRED_PLATFORMS[@]}"; do

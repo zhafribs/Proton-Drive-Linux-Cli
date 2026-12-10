@@ -47,10 +47,7 @@ pub fn digest_paths(side: &str, paths: &BTreeSet<String>) -> String {
         hash.update((path.len() as u64).to_le_bytes());
         hash.update(path.as_bytes());
     }
-    hash.finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Write atomically. The caller must have already confirmed the path set.

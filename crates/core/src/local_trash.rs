@@ -283,11 +283,7 @@ pub fn entries(state_dir: &Path) -> Result<Vec<Entry>, String> {
         }
         // An unrecorded parent directory that contains a manifest entry is
         // just the path scaffolding for that file, not a second deletion.
-        if meta.is_dir()
-            && seen
-                .iter()
-                .any(|s| s.starts_with(&format!("{rel}/")))
-        {
+        if meta.is_dir() && seen.iter().any(|s| s.starts_with(&format!("{rel}/"))) {
             continue;
         }
         let kind = if meta.is_dir() { "dir" } else { "file" };
@@ -318,7 +314,10 @@ fn ensure_parent(root: &Path, rel: &str) -> Result<(), String> {
     let meta = fs::symlink_metadata(root)
         .map_err(|e| format!("reading sync folder {}: {e}", root.display()))?;
     if !meta.is_dir() || meta.file_type().is_symlink() {
-        return Err(format!("sync folder is not a directory: {}", root.display()));
+        return Err(format!(
+            "sync folder is not a directory: {}",
+            root.display()
+        ));
     }
     let Some(pos) = rel.rfind('/') else {
         return Ok(());
@@ -333,8 +332,7 @@ fn ensure_parent(root: &Path, rel: &str) -> Result<(), String> {
             Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => {}
             Ok(_) => return Err(format!("path component is not a folder: {}", cur.display())),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                fs::create_dir(&cur)
-                    .map_err(|e| format!("creating {}: {e}", cur.display()))?;
+                fs::create_dir(&cur).map_err(|e| format!("creating {}: {e}", cur.display()))?;
             }
             Err(e) => return Err(format!("reading {}: {e}", cur.display())),
         }
@@ -345,8 +343,7 @@ fn ensure_parent(root: &Path, rel: &str) -> Result<(), String> {
 fn copy_file_no_replace(src: &Path, dest: &Path, meta: &fs::Metadata) -> Result<(), String> {
     let mut created = false;
     let result = (|| -> Result<(), String> {
-        let mut input =
-            File::open(src).map_err(|e| format!("reading {}: {e}", src.display()))?;
+        let mut input = File::open(src).map_err(|e| format!("reading {}: {e}", src.display()))?;
         let mut output = OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -384,7 +381,10 @@ fn copy_dir_no_replace(src: &Path, dest: &Path, meta: &fs::Metadata) -> Result<(
             let child_meta = fs::symlink_metadata(&from)
                 .map_err(|e| format!("reading {}: {e}", from.display()))?;
             if child_meta.file_type().is_symlink() {
-                return Err(format!("refusing a symlink in the trash: {}", from.display()));
+                return Err(format!(
+                    "refusing a symlink in the trash: {}",
+                    from.display()
+                ));
             }
             if child_meta.is_dir() {
                 copy_dir_no_replace(&from, &to, &child_meta)?;
@@ -449,8 +449,8 @@ pub fn trash_local(state_dir: &Path, local_root: &Path, rel: &str) -> Result<Ent
         return Err("refusing to trash an unsafe path".into());
     }
     let full = local_root.join(rel);
-    let meta = fs::symlink_metadata(&full)
-        .map_err(|e| format!("reading {}: {e}", full.display()))?;
+    let meta =
+        fs::symlink_metadata(&full).map_err(|e| format!("reading {}: {e}", full.display()))?;
     if meta.file_type().is_symlink() {
         return Err(format!("refusing to trash a symlink: {}", full.display()));
     }
@@ -463,8 +463,7 @@ pub fn trash_local(state_dir: &Path, local_root: &Path, rel: &str) -> Result<Ent
     }
     let dst = trash.join(&stored_rel);
     if let Some(parent) = dst.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("creating {}: {e}", parent.display()))?;
+        fs::create_dir_all(parent).map_err(|e| format!("creating {}: {e}", parent.display()))?;
     }
     move_out(&full, &dst, &meta)?;
     let entry = Entry {
@@ -491,8 +490,7 @@ pub fn restore(state_dir: &Path, local_root: &Path, entry: &Entry) -> Result<(),
     let _lock = lock(state_dir)?;
     let trash = trash_dir(state_dir);
     let src = trash.join(&entry.stored_rel);
-    let meta = fs::symlink_metadata(&src)
-        .map_err(|e| format!("reading {}: {e}", src.display()))?;
+    let meta = fs::symlink_metadata(&src).map_err(|e| format!("reading {}: {e}", src.display()))?;
     if meta.file_type().is_symlink() {
         return Err(format!(
             "refusing to restore a symlink from the trash: {}",
@@ -502,16 +500,16 @@ pub fn restore(state_dir: &Path, local_root: &Path, entry: &Entry) -> Result<(),
     ensure_parent(local_root, &entry.original_rel)?;
     let dest = local_root.join(&entry.original_rel);
     if fs::symlink_metadata(&dest).is_ok() {
-        return Err(format!(
-            "not restored: {} already exists",
-            dest.display()
-        ));
+        return Err(format!("not restored: {} already exists", dest.display()));
     }
     move_out(&src, &dest, &meta)?;
     let mut manifest = load_unlocked(state_dir)?;
     remove_manifest_entry(&mut manifest, &entry.stored_rel);
     if let Err(e) = write_unlocked(state_dir, &manifest) {
-        eprintln!("WARN restored {} but could not update the trash manifest: {e}", entry.original_rel);
+        eprintln!(
+            "WARN restored {} but could not update the trash manifest: {e}",
+            entry.original_rel
+        );
     }
     prune_empty(&trash, src.parent());
     Ok(())
@@ -525,8 +523,7 @@ pub fn delete(state_dir: &Path, entry: &Entry) -> Result<(), String> {
     let _lock = lock(state_dir)?;
     let trash = trash_dir(state_dir);
     let src = trash.join(&entry.stored_rel);
-    let meta = fs::symlink_metadata(&src)
-        .map_err(|e| format!("reading {}: {e}", src.display()))?;
+    let meta = fs::symlink_metadata(&src).map_err(|e| format!("reading {}: {e}", src.display()))?;
     if meta.is_dir() && !meta.file_type().is_symlink() {
         fs::remove_dir_all(&src).map_err(|e| format!("deleting {}: {e}", src.display()))?;
     } else {

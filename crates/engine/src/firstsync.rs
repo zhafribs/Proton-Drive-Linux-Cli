@@ -72,35 +72,37 @@ pub fn download_all(
                 let downloaded_fp = Arc::clone(&downloaded_fp);
                 let failed = Arc::clone(&failed);
                 let done = Arc::clone(&done);
-                s.spawn(move || loop {
-                    let batch = {
-                        let guard = rx.lock().unwrap();
-                        guard.recv()
-                    };
-                    let Ok(batch) = batch else { return };
-                    let n = batch.rels.len() as u64;
-                    let dl = crate::execute::staged_download(
-                        cli,
-                        remote_root,
-                        local_root,
-                        &crate::action::LocalTree::new(),
-                        &batch.parent,
-                        &batch.rels,
-                        retries,
-                    );
-                    for (rel, _) in &batch.rels {
-                        if dl.failed.contains(rel) {
-                            failed.lock().unwrap().insert(rel.clone());
-                        } else {
-                            eprintln!("DOWNLOAD {}", rel);
-                            downloaded.lock().unwrap().insert(rel.clone());
-                            if let Some(fp) = dl.placed.get(rel) {
-                                downloaded_fp.lock().unwrap().insert(rel.clone(), *fp);
+                s.spawn(move || {
+                    loop {
+                        let batch = {
+                            let guard = rx.lock().unwrap();
+                            guard.recv()
+                        };
+                        let Ok(batch) = batch else { return };
+                        let n = batch.rels.len() as u64;
+                        let dl = crate::execute::staged_download(
+                            cli,
+                            remote_root,
+                            local_root,
+                            &crate::action::LocalTree::new(),
+                            &batch.parent,
+                            &batch.rels,
+                            retries,
+                        );
+                        for (rel, _) in &batch.rels {
+                            if dl.failed.contains(rel) {
+                                failed.lock().unwrap().insert(rel.clone());
+                            } else {
+                                eprintln!("DOWNLOAD {}", rel);
+                                downloaded.lock().unwrap().insert(rel.clone());
+                                if let Some(fp) = dl.placed.get(rel) {
+                                    downloaded_fp.lock().unwrap().insert(rel.clone(), *fp);
+                                }
                             }
                         }
+                        let done = done.fetch_add(n, Ordering::Relaxed) + n;
+                        crate::execute::report_progress(done);
                     }
-                    let done = done.fetch_add(n, Ordering::Relaxed) + n;
-                    crate::execute::report_progress(done);
                 });
             }
 
@@ -135,7 +137,9 @@ pub fn download_all(
 
                     let mut next: Vec<String> = Vec::new();
                     for (rpath, rel, entries) in listed {
-                        let Value::Array(arr) = entries? else { continue };
+                        let Value::Array(arr) = entries? else {
+                            continue;
+                        };
                         let mut by_parent: BTreeMap<String, Vec<(String, u64)>> = BTreeMap::new();
                         for e in arr {
                             let Some(obj) = e.as_object() else { continue };
@@ -166,8 +170,7 @@ pub fn download_all(
                             if filter.excluded(&child_rel) {
                                 continue;
                             }
-                            let media =
-                                obj.get("mediaType").and_then(|v| v.as_str()).unwrap_or("");
+                            let media = obj.get("mediaType").and_then(|v| v.as_str()).unwrap_or("");
                             let size = obj
                                 .get("activeRevision")
                                 .and_then(|r| r.get("claimedSize"))
@@ -195,8 +198,7 @@ pub fn download_all(
                                 );
                                 // create it now: a batch may land in it shortly
                                 let _ = fs::create_dir_all(local_root.join(&child_rel));
-                                let child_rpath =
-                                    format!("{}/{}", rpath, cli::escape(name));
+                                let child_rpath = format!("{}/{}", rpath, cli::escape(name));
                                 rel_of.insert(child_rpath.clone(), child_rel);
                                 next.push(child_rpath);
                             } else if typ == "file" {

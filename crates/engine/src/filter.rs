@@ -43,7 +43,10 @@ impl Filter {
             .filter(|s| !s.is_empty())
             .map(|p| Pattern::new(p).unwrap_or_else(|_| Pattern::new(&Pattern::escape(p)).unwrap()))
             .collect();
-        Self { subfolders, exclude }
+        Self {
+            subfolders,
+            exclude,
+        }
     }
 
     /// Names that must never sync anywhere (editor/OS lock-and-swap junk).
@@ -57,9 +60,9 @@ impl Filter {
         if self.subfolders.is_empty() || rel.is_empty() {
             return true;
         }
-        self.subfolders
-            .iter()
-            .any(|s| rel == s || rel.starts_with(&format!("{s}/")) || s.starts_with(&format!("{rel}/")))
+        self.subfolders.iter().any(|s| {
+            rel == s || rel.starts_with(&format!("{s}/")) || s.starts_with(&format!("{rel}/"))
+        })
     }
 
     pub fn allowed_file(&self, rel: &str) -> bool {

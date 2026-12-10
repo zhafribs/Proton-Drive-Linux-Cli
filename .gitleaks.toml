@@ -1,0 +1,4 @@
+# Public update-signing keys in historical release evidence trip the generic
+# API-key heuristic. They are public keys, not secrets.
+[allowlist]
+paths = ['''docs/audit/evidence/''']

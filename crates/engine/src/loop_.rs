@@ -1093,10 +1093,11 @@ mod tests {
         ensure_sync_roots_at(&dir, "/new", "/my-files").unwrap();
         assert!(!dir.join("state.json").exists());
         assert!(!dir.join("remote-snapshot.json").exists());
-        assert!(std::fs::read_dir(&dir)
-            .unwrap()
-            .flatten()
-            .any(|e| e.file_name().to_string_lossy().starts_with("state.json.old-")));
+        assert!(std::fs::read_dir(&dir).unwrap().flatten().any(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("state.json.old-")
+        }));
         assert_eq!(
             std::fs::read_to_string(dir.join("sync-roots")).unwrap(),
             "/new\n/my-files\n"

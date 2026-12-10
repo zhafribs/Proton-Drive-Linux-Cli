@@ -110,10 +110,7 @@ mod tests {
             classify(Some(OsStr::new("health.json"))),
             Some(Kind::Health)
         );
-        assert_eq!(
-            classify(Some(OsStr::new("show-request"))),
-            Some(Kind::Show)
-        );
+        assert_eq!(classify(Some(OsStr::new("show-request"))), Some(Kind::Show));
         // The engine writes through this temporary file first; waking on it
         // would double every update.
         assert_eq!(classify(Some(OsStr::new("health.json.tmp"))), None);

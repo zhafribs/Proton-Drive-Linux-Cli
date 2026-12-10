@@ -75,8 +75,8 @@ fn trash_local_path(
     trash_dir: &Path,
 ) -> Result<proton_core::local_trash::Entry> {
     let full = local_root.join(rel);
-    let meta = fs::symlink_metadata(&full)
-        .with_context(|| format!("reading {}", full.display()))?;
+    let meta =
+        fs::symlink_metadata(&full).with_context(|| format!("reading {}", full.display()))?;
     if meta.file_type().is_symlink() {
         anyhow::bail!("refusing to trash a symlink: {}", full.display());
     }
@@ -146,8 +146,8 @@ fn new_stage(local_root: &Path, parent: &str) -> Result<std::path::PathBuf> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let path = staging_root(local_root, parent)?
-        .join(format!("{}-{seq}-{nanos}", std::process::id()));
+    let path =
+        staging_root(local_root, parent)?.join(format!("{}-{seq}-{nanos}", std::process::id()));
     // `create_dir`, not `create_dir_all`: a stale or planted directory with
     // this name must never be reused as a download target.
     fs::create_dir(&path)?;
@@ -172,8 +172,7 @@ fn ensure_local_parent(local_root: &Path, dest: &Path) -> Result<()> {
             Ok(meta) if meta.is_dir() => {}
             Ok(_) => anyhow::bail!("path component is not a directory: {}", cur.display()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                fs::create_dir(&cur)
-                    .with_context(|| format!("creating {}", cur.display()))?;
+                fs::create_dir(&cur).with_context(|| format!("creating {}", cur.display()))?;
             }
             Err(e) => return Err(e.into()),
         }
@@ -257,7 +256,10 @@ fn place_download(
         }
         _ => {
             if fs::symlink_metadata(dest).is_ok() {
-                anyhow::bail!("destination appeared during the download: {}", dest.display());
+                anyhow::bail!(
+                    "destination appeared during the download: {}",
+                    dest.display()
+                );
             }
             match fs::hard_link(source, dest) {
                 Ok(()) => {
@@ -265,7 +267,10 @@ fn place_download(
                     placed_fp(dest)
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                    anyhow::bail!("destination appeared during the download: {}", dest.display())
+                    anyhow::bail!(
+                        "destination appeared during the download: {}",
+                        dest.display()
+                    )
                 }
                 Err(_) => {
                     // Filesystems without hard links: check once and rename.
@@ -349,8 +354,8 @@ pub(crate) fn staged_download(
         Ok(_) => {
             for (rel, expected) in rels {
                 let source = stage.join(name_of(rel));
-                let verified = fs::metadata(&source)
-                    .is_ok_and(|m| m.is_file() && m.len() == *expected);
+                let verified =
+                    fs::metadata(&source).is_ok_and(|m| m.is_file() && m.len() == *expected);
                 if !verified {
                     eprintln!("FAILED verify {} (staged size is not {expected})", rel);
                     failed.insert(rel.clone());
@@ -404,14 +409,7 @@ fn staged_download_one(
     let stage_s = stage.to_string_lossy().into_owned();
     let res = cli.run(
         &[
-            "fs",
-            "download",
-            &rpath,
-            "-f",
-            "remove",
-            "-d",
-            "merge",
-            &stage_s,
+            "fs", "download", &rpath, "-f", "remove", "-d", "merge", &stage_s,
         ],
         false,
         Some(3600),
@@ -422,10 +420,7 @@ fn staged_download_one(
         let source = stage.join(name_of(rel));
         let meta = fs::metadata(&source)?;
         if !meta.is_file() || meta.len() != expected {
-            anyhow::bail!(
-                "downloaded {} bytes, expected {expected}",
-                meta.len()
-            );
+            anyhow::bail!("downloaded {} bytes, expected {expected}", meta.len());
         }
         fs::File::open(&source)?.sync_all()?;
         ensure_local_parent(local_root, dest)?;
@@ -606,14 +601,9 @@ pub fn execute(
                 }
             }
             Action::MvRemote { old, new } => {
-                if let Err(e) = move_remote_into(
-                    &cli,
-                    remote_root,
-                    old,
-                    new,
-                    &mut tree,
-                    &mut created_dirs,
-                ) {
+                if let Err(e) =
+                    move_remote_into(&cli, remote_root, old, new, &mut tree, &mut created_dirs)
+                {
                     eprintln!("FAILED move {old} -> {new}: {e:#}");
                     failed.insert(old.clone());
                     failed.insert(new.clone());
@@ -630,18 +620,17 @@ pub fn execute(
                     failed.insert(new.clone());
                     continue;
                 }
-                let res = ensure_local_parent(local_root, &new_full)
-                    .and_then(|()| {
-                        if fs::symlink_metadata(&new_full).is_ok() {
-                            anyhow::bail!(
-                                "destination appeared before the move: {}",
-                                new_full.display()
-                            );
-                        }
-                        fs::rename(&old_full, &new_full).with_context(|| {
-                            format!("moving {} to {}", old_full.display(), new_full.display())
-                        })
-                    });
+                let res = ensure_local_parent(local_root, &new_full).and_then(|()| {
+                    if fs::symlink_metadata(&new_full).is_ok() {
+                        anyhow::bail!(
+                            "destination appeared before the move: {}",
+                            new_full.display()
+                        );
+                    }
+                    fs::rename(&old_full, &new_full).with_context(|| {
+                        format!("moving {} to {}", old_full.display(), new_full.display())
+                    })
+                });
                 if res.is_err() {
                     failed.insert(old.clone());
                     failed.insert(new.clone());
@@ -661,14 +650,9 @@ pub fn execute(
                     continue;
                 };
                 let dest = local_root.join(&conflict_name);
-                if let Err(e) = staged_download_one(
-                    &cli,
-                    remote_root,
-                    local_root,
-                    rel,
-                    expected,
-                    &dest,
-                ) {
+                if let Err(e) =
+                    staged_download_one(&cli, remote_root, local_root, rel, expected, &dest)
+                {
                     eprintln!("FAILED conflict copy for {}: {e:#}", rel);
                     failed.insert(rel.clone());
                     continue;
@@ -765,11 +749,10 @@ pub fn execute(
                     vec!["fs", "upload", "-f", "create-new-revision", "-d", "merge"];
                 args.extend(locals.iter().map(|s| s.as_str()));
                 args.push(&parent_rpath);
-                cli.run(&args, false, Some(3600), false)
-                    .map(|_| Downloads {
-                        failed: BTreeSet::new(),
-                        placed: BTreeMap::new(),
-                    })
+                cli.run(&args, false, Some(3600), false).map(|_| Downloads {
+                    failed: BTreeSet::new(),
+                    placed: BTreeMap::new(),
+                })
             } else {
                 let pairs: Vec<(String, u64)> = b
                     .rels
@@ -960,10 +943,7 @@ mod tests {
         let (cli, log) = fake_cli_logging(&root);
         move_remote(&cli, "/my-files", "Docs/old.txt", "Docs/new.txt").unwrap();
         let calls = fs::read_to_string(log).unwrap();
-        assert_eq!(
-            calls.trim(),
-            "fs rename /my-files/Docs/old.txt new.txt"
-        );
+        assert_eq!(calls.trim(), "fs rename /my-files/Docs/old.txt new.txt");
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -1030,7 +1010,8 @@ mod tests {
             "",
             &[("a.txt".to_string(), 5)],
             1,
-        ).failed;
+        )
+        .failed;
         assert!(failed.is_empty());
         assert_eq!(fs::read(root.join("a.txt")).unwrap(), b"hello");
         let _ = fs::remove_dir_all(&root);
@@ -1064,7 +1045,8 @@ mod tests {
             "",
             &[("a.txt".to_string(), 5)],
             1,
-        ).failed;
+        )
+        .failed;
         assert!(failed.contains("a.txt"));
         assert_eq!(fs::read(&path).unwrap(), b"user-edit");
         let _ = fs::remove_dir_all(&root);
@@ -1095,7 +1077,8 @@ mod tests {
             "",
             &[("a.txt".to_string(), 5)],
             1,
-        ).failed;
+        )
+        .failed;
         assert!(failed.is_empty());
         assert_eq!(fs::read(&path).unwrap(), b"hello");
         let _ = fs::remove_dir_all(&root);
@@ -1116,7 +1099,8 @@ mod tests {
             "",
             &[("a.txt".to_string(), 9)],
             1,
-        ).failed;
+        )
+        .failed;
         assert!(failed.contains("a.txt"));
         assert_eq!(fs::read(root.join("a.txt")).unwrap(), b"old");
         let _ = fs::remove_dir_all(&root);
@@ -1136,7 +1120,8 @@ mod tests {
             "",
             &[("../escape.txt".to_string(), 5), ("a.txt".to_string(), 5)],
             1,
-        ).failed;
+        )
+        .failed;
         assert!(failed.contains("../escape.txt"));
         assert!(failed.contains("a.txt"));
         assert!(!root.join("a.txt").exists());

@@ -53,15 +53,14 @@ impl Release {
 /// The project's primary Ed25519 update-manifest public key (raw 32-byte hex).
 /// The private key lives in the GitHub `UPDATE_SIGNING_KEY` secret and an
 /// offline backup; it is never in this repository.
-const UPDATE_PUBLIC_KEY_HEX: &str = "49a5c084f6e0673bb7ad3c102db4186ff6048529c6533b334ebfc868db0e51bb";
+const UPDATE_PUBLIC_KEY_HEX: &str =
+    "49a5c084f6e0673bb7ad3c102db4186ff6048529c6533b334ebfc868db0e51bb";
 /// Successor key. Its private half is offline; it signs the key-revocation
 /// feed so a compromised primary key cannot suppress its own revocation.
 const UPDATE_SUCCESSOR_PUBLIC_KEY_HEX: &str =
     "f0ed7f4fa4fac94e0bf72931ee0ab16fd4882867c167572c988bec85986444c1";
-const KEY_REVOCATIONS_URL: &str =
-    "https://raw.githubusercontent.com/zhafribs/Proton-Drive-Linux-Cli/main/security/key-revocations.json";
-const KEY_REVOCATIONS_SIG_URL: &str =
-    "https://raw.githubusercontent.com/zhafribs/Proton-Drive-Linux-Cli/main/security/key-revocations.json.sig";
+const KEY_REVOCATIONS_URL: &str = "https://raw.githubusercontent.com/zhafribs/Proton-Drive-Linux-Cli/main/security/key-revocations.json";
+const KEY_REVOCATIONS_SIG_URL: &str = "https://raw.githubusercontent.com/zhafribs/Proton-Drive-Linux-Cli/main/security/key-revocations.json.sig";
 
 fn hex_bytes<const N: usize>(value: &str) -> Option<[u8; N]> {
     if value.len() != N * 2 {
@@ -222,7 +221,10 @@ fn check_revocations(rel: &Release) -> Result<(), String> {
 /// Accept only a 64-character SHA-256; strip the API's `sha256:` prefix and
 /// normalize case. A malformed API digest must be rejected, not ignored.
 fn normalize_sha256(raw: &str) -> Option<String> {
-    let hex = raw.strip_prefix("sha256:").unwrap_or(raw).to_ascii_lowercase();
+    let hex = raw
+        .strip_prefix("sha256:")
+        .unwrap_or(raw)
+        .to_ascii_lowercase();
     (hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit())).then_some(hex)
 }
 
@@ -243,8 +245,7 @@ pub fn updater_feed_trusted() -> bool {
 /// place; the Arch package is installed by pacman under polkit. Flatpak owns
 /// its own updates.
 pub fn can_self_update() -> bool {
-    !crate::paths::in_flatpak()
-        && (appimage_path().is_some() || crate::paths::in_arch_package())
+    !crate::paths::in_flatpak() && (appimage_path().is_some() || crate::paths::in_arch_package())
 }
 
 fn trusted_download_url(url: &str) -> bool {
@@ -645,11 +646,7 @@ fn install_target_with(
     writable: bool,
 ) -> Option<std::path::PathBuf> {
     let asset_path = std::path::Path::new(asset);
-    if asset.is_empty()
-        || asset == "."
-        || asset == ".."
-        || asset_path.components().count() != 1
-    {
+    if asset.is_empty() || asset == "." || asset == ".." || asset_path.components().count() != 1 {
         return None;
     }
     let recorded = recorded?;
@@ -705,11 +702,7 @@ fn http_get_text_retry(url: &str, timeout_s: u64) -> Result<String, String> {
     Err(last)
 }
 
-fn http_get_bytes(
-    url: &str,
-    timeout_s: u64,
-    limit: u64,
-) -> Result<Vec<u8>, String> {
+fn http_get_bytes(url: &str, timeout_s: u64, limit: u64) -> Result<Vec<u8>, String> {
     let config = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(timeout_s)))
         .max_redirects(0)
@@ -730,11 +723,7 @@ fn http_get_bytes(
     Ok(bytes)
 }
 
-fn http_get_bytes_retry(
-    url: &str,
-    timeout_s: u64,
-    limit: u64,
-) -> Result<Vec<u8>, String> {
+fn http_get_bytes_retry(url: &str, timeout_s: u64, limit: u64) -> Result<Vec<u8>, String> {
     let mut last = String::new();
     for attempt in 0..3 {
         match http_get_bytes(url, timeout_s, limit) {
@@ -852,9 +841,10 @@ fn download_plan(
         return Err(format!("release asset is not on a trusted host: {url}"));
     }
     let api_digest = match rel.asset_digest_raw(&name) {
-        Some(raw) => Some(normalize_sha256(raw).ok_or_else(|| {
-            format!("release asset digest for {name} is not a SHA-256")
-        })?),
+        Some(raw) => Some(
+            normalize_sha256(raw)
+                .ok_or_else(|| format!("release asset digest for {name} is not a SHA-256"))?,
+        ),
         None => None,
     };
     // Signature verification is mandatory: the manifest and its detached
@@ -863,12 +853,16 @@ fn download_plan(
     let sums_url = release_asset_url(rel, "SHA256SUMS")
         .ok_or_else(|| format!("no checksum manifest in release {}", rel.tag))?;
     if !trusted_download_url(&sums_url) {
-        return Err(format!("checksum manifest is not on a trusted host: {sums_url}"));
+        return Err(format!(
+            "checksum manifest is not on a trusted host: {sums_url}"
+        ));
     }
     let sig_url = release_asset_url(rel, "SHA256SUMS.sig")
         .ok_or_else(|| format!("no signature for the checksum manifest in {}", rel.tag))?;
     if !trusted_download_url(&sig_url) {
-        return Err(format!("manifest signature is not on a trusted host: {sig_url}"));
+        return Err(format!(
+            "manifest signature is not on a trusted host: {sig_url}"
+        ));
     }
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -877,9 +871,11 @@ fn download_plan(
     let (dir, dest) = if packaged {
         // pacman runs as root and can read the user's state directory. Keep
         // the archive private (0700) until the user authorises the install.
-        let dir = crate::paths::resolve()
-            .state_dir
-            .join(format!(".proton-update-{}-{}", std::process::id(), nanos));
+        let dir = crate::paths::resolve().state_dir.join(format!(
+            ".proton-update-{}-{}",
+            std::process::id(),
+            nanos
+        ));
         let dest = dir.join(format!("proton-update-{name}"));
         (dir, dest)
     } else {
@@ -907,9 +903,7 @@ fn download_plan(
 /// manifest, then verify the AppImage against that manifest.
 pub fn download_update(rel: &Release, arch: &str) -> Result<std::path::PathBuf, String> {
     if crate::paths::in_flatpak() {
-        return Err(
-            "This Flatpak is updated by your software center, not by the app.".to_string(),
-        );
+        return Err("This Flatpak is updated by your software center, not by the app.".to_string());
     }
     let packaged = appimage_path().is_none() && crate::paths::in_arch_package();
     let plan = download_plan(rel, arch, appimage_path().as_deref(), packaged)?;
@@ -970,10 +964,7 @@ pub fn download_update(rel: &Release, arch: &str) -> Result<std::path::PathBuf, 
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = if packaged { 0o644 } else { 0o755 };
-            let _ = std::fs::set_permissions(
-                &plan.dest,
-                std::fs::Permissions::from_mode(mode),
-            );
+            let _ = std::fs::set_permissions(&plan.dest, std::fs::Permissions::from_mode(mode));
         }
         Ok(())
     })();
@@ -1026,10 +1017,7 @@ fn sidecar(target: &std::path::Path, ext: &str) -> std::path::PathBuf {
 
 /// Validate a marker against the running AppImage. `old` must be exactly
 /// `<app>.old`; a tampered marker can never point at another file.
-fn validated_marker(
-    mark: &Value,
-    target: &Path,
-) -> Option<(PathBuf, PathBuf)> {
+fn validated_marker(mark: &Value, target: &Path) -> Option<(PathBuf, PathBuf)> {
     let old = PathBuf::from(mark.get("old")?.as_str()?);
     let new = PathBuf::from(mark.get("new")?.as_str()?);
     if !new.is_absolute() || !old.is_absolute() || new != target {
@@ -1207,10 +1195,7 @@ pub fn install_update_and_restart(
 /// Swap the running AppImage for the freshly downloaded one, then return
 /// its path (the caller relaunches it once the single-instance lock is
 /// free - a new copy started now would just report "Already running").
-fn install_appimage_update(
-    dl: &std::path::Path,
-    tag: &str,
-) -> Result<std::path::PathBuf, String> {
+fn install_appimage_update(dl: &std::path::Path, tag: &str) -> Result<std::path::PathBuf, String> {
     // `download_update` names the file `proton-update-<asset>`; the asset name
     // is what the new build is called when it cannot replace an existing file.
     let asset = dl
@@ -1228,8 +1213,7 @@ fn install_appimage_update(
     let _ = std::fs::remove_file(&stage);
 
     if std::fs::rename(dl, &stage).is_err() {
-        copy_new(dl, &stage)
-            .map_err(|e| format!("could not stage the update ({e})"))?;
+        copy_new(dl, &stage).map_err(|e| format!("could not stage the update ({e})"))?;
         let _ = std::fs::remove_file(dl);
     }
     if let Some(dir) = private_dir
@@ -1352,8 +1336,7 @@ fn install_arch_package(dl: &std::path::Path) -> Result<UpdateOutcome, String> {
         // pkexec's "dismissed" / "not authorized" / "no agent" exits.
         return Ok(UpdateOutcome::Manual(ManualInstall {
             command,
-            reason: "the password prompt was dismissed or no polkit agent is running"
-                .to_string(),
+            reason: "the password prompt was dismissed or no polkit agent is running".to_string(),
         }));
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -1363,7 +1346,9 @@ fn install_arch_package(dl: &std::path::Path) -> Result<UpdateOutcome, String> {
         .map(str::trim)
         .find(|l| !l.is_empty())
         .unwrap_or("no error output");
-    Err(format!("pacman could not install the update (exit {code}): {detail}"))
+    Err(format!(
+        "pacman could not install the update (exit {code}): {detail}"
+    ))
 }
 
 /// Quote one path for a copy-paste shell command.
@@ -1430,11 +1415,19 @@ mod tests {
             Some("v0.9.0-gui3.20.22")
         );
         assert_eq!(
-            tag_from_release_location("/zhafribs/Proton-Drive-Linux-Cli/releases/tag/v0.9.0-gui3.20.22?x=1#top"),
+            tag_from_release_location(
+                "/zhafribs/Proton-Drive-Linux-Cli/releases/tag/v0.9.0-gui3.20.22?x=1#top"
+            ),
             Some("v0.9.0-gui3.20.22")
         );
-        assert_eq!(tag_from_release_location("https://github.com/releases/latest"), None);
-        assert_eq!(tag_from_release_location("https://github.com/releases/tag/"), None);
+        assert_eq!(
+            tag_from_release_location("https://github.com/releases/latest"),
+            None
+        );
+        assert_eq!(
+            tag_from_release_location("https://github.com/releases/tag/"),
+            None
+        );
         assert_eq!(
             tag_from_release_location("https://github.com/releases/tag/a/b"),
             None
@@ -1452,23 +1445,30 @@ mod tests {
                 "https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/download/v0.9.0-gui3.20.22/ProtonDrive-CLI-0.9.0-GUI-3.20.22-x86_64.AppImage"
             )
         );
-        assert!(release_asset_url(&r, "SHA256SUMS")
-            .unwrap()
-            .ends_with("/v0.9.0-gui3.20.22/SHA256SUMS"));
-        assert!(release_asset_url(&r, "SHA256SUMS.sig")
-            .unwrap()
-            .ends_with("/v0.9.0-gui3.20.22/SHA256SUMS.sig"));
+        assert!(
+            release_asset_url(&r, "SHA256SUMS")
+                .unwrap()
+                .ends_with("/v0.9.0-gui3.20.22/SHA256SUMS")
+        );
+        assert!(
+            release_asset_url(&r, "SHA256SUMS.sig")
+                .unwrap()
+                .ends_with("/v0.9.0-gui3.20.22/SHA256SUMS.sig")
+        );
 
         // The API's real asset list still wins when present.
         r.assets.push(Asset {
             name: "SHA256SUMS".into(),
-            url: "https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/download/v1/SHA256SUMS"
-                .into(),
+            url:
+                "https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/download/v1/SHA256SUMS"
+                    .into(),
             digest: None,
         });
         assert_eq!(
             release_asset_url(&r, "SHA256SUMS").as_deref(),
-            Some("https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/download/v1/SHA256SUMS")
+            Some(
+                "https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/download/v1/SHA256SUMS"
+            )
         );
 
         // A hostile tag never becomes a URL.
@@ -1734,10 +1734,7 @@ mod tests {
             Some(app.clone())
         );
         assert_eq!(install_target_with(Some(&app), "new.AppImage", false), None);
-        assert_eq!(
-            install_target_with(Some(&app), "../evil", true),
-            None
-        );
+        assert_eq!(install_target_with(Some(&app), "../evil", true), None);
         assert_eq!(
             install_target_with(Some(&dir.join("gone.AppImage")), "new.AppImage", true),
             Some(dir.join("new.AppImage"))
@@ -1838,7 +1835,11 @@ mod tests {
             b"aaa  other.AppImage\n",
             &signature.to_bytes()
         ));
-        assert!(!verify_manifest_with("not-hex", manifest, &signature.to_bytes()));
+        assert!(!verify_manifest_with(
+            "not-hex",
+            manifest,
+            &signature.to_bytes()
+        ));
         assert!(!verify_manifest_signature(manifest, &[0u8; 63]));
         assert!(!verify_manifest_signature(manifest, &[0u8; 65]));
 
@@ -1909,13 +1910,15 @@ mod tests {
         );
         let malformed = b"not json";
         let malformed_sig = successor.sign(malformed);
-        assert!(check_manifest_trust_with(
-            "healthy",
-            &successor_hex,
-            malformed,
-            &malformed_sig.to_bytes()
-        )
-        .is_err());
+        assert!(
+            check_manifest_trust_with(
+                "healthy",
+                &successor_hex,
+                malformed,
+                &malformed_sig.to_bytes()
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1954,9 +1957,10 @@ mod tests {
         let mut r = rel("0.9.0", "3.20.22");
         r.assets.clear();
         let plan = download_plan(&r, "x86_64", Some(&app), false).unwrap();
-        assert!(plan.url.ends_with(
-            "/v0.9.0-gui3.20.22/ProtonDrive-CLI-0.9.0-GUI-3.20.22-x86_64.AppImage"
-        ));
+        assert!(
+            plan.url
+                .ends_with("/v0.9.0-gui3.20.22/ProtonDrive-CLI-0.9.0-GUI-3.20.22-x86_64.AppImage")
+        );
         assert!(plan.sums_url.ends_with("/v0.9.0-gui3.20.22/SHA256SUMS"));
         assert!(plan.sig_url.ends_with("/v0.9.0-gui3.20.22/SHA256SUMS.sig"));
         let _ = std::fs::remove_dir_all(&dir);
@@ -2005,8 +2009,7 @@ mod tests {
     #[test]
     #[ignore = "network: GitHub release check"]
     fn live_check_still_works_when_the_api_is_rate_limited() {
-        let root =
-            std::env::temp_dir().join(format!("pd-live-check-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("pd-live-check-{}", std::process::id()));
         let state = root.join("state");
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&state).unwrap();
@@ -2031,9 +2034,11 @@ mod tests {
         assert!(!cached);
         assert!(parse_tag(&rel.tag).is_some(), "unexpected tag {}", rel.tag);
         // The fallback has no API asset list, but plans from canonical URLs.
-        assert!(release_asset_url(&rel, "SHA256SUMS")
-            .unwrap()
-            .ends_with("SHA256SUMS"));
+        assert!(
+            release_asset_url(&rel, "SHA256SUMS")
+                .unwrap()
+                .ends_with("SHA256SUMS")
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }

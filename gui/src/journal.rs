@@ -14,10 +14,7 @@ fn change_re() -> &'static Regex {
 fn iso_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(
-            r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?([+-])(\d{2}):?(\d{2})",
-        )
-        .unwrap()
+        Regex::new(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?([+-])(\d{2}):?(\d{2})").unwrap()
     })
 }
 
@@ -27,10 +24,7 @@ fn iso_re() -> &'static Regex {
 pub fn ts(line: &str) -> Option<DateTime<FixedOffset>> {
     let caps = iso_re().captures(line)?;
     let frac = caps.get(2).map(|m| m.as_str()).unwrap_or("");
-    let normalized = format!(
-        "{}{}{}{}:{}",
-        &caps[1], frac, &caps[3], &caps[4], &caps[5]
-    );
+    let normalized = format!("{}{}{}{}:{}", &caps[1], frac, &caps[3], &caps[4], &caps[5]);
     parse_iso(&normalized)
 }
 
@@ -123,7 +117,12 @@ pub fn parse_changes(lines: &[String]) -> Vec<ChangeRow> {
             };
             let rest = clean_change_body(&strip_trailing_annotation(rest));
             let name = rest.rsplit('/').next().unwrap_or(&rest).to_string();
-            rows.push(ChangeRow { kind, name, rel: rest, ts: ts(ln) });
+            rows.push(ChangeRow {
+                kind,
+                name,
+                rel: rest,
+                ts: ts(ln),
+            });
         }
     }
     rows
@@ -292,7 +291,9 @@ mod tests {
     fn fuzz_parse_changes_never_panics() {
         let mut x: u64 = 0x9E3779B97F4A7C15;
         let mut rand = || {
-            x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
             x
         };
         for _ in 0..2000 {
@@ -304,5 +305,4 @@ mod tests {
             let _ = parse_changes(&[s]);
         }
     }
-
 }

@@ -7,7 +7,7 @@ use proton_core::state::{self, State, StateEntry};
 use proton_core::state_snapshot;
 use proton_engine::action::{LocalEntry, LocalTree};
 use proton_engine::filter::Filter;
-use proton_engine::plan::{plan_cycle, PlanConfig};
+use proton_engine::plan::{PlanConfig, plan_cycle};
 use proton_engine::scan::{mtime_ns, scan_local};
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -69,7 +69,9 @@ fn corrupt_state_and_a_leftover_stage_never_lose_a_local_file() {
     )
     .unwrap();
     state::write(&state_dir.join("state.json"), &history).unwrap();
-    let snapshot = state_snapshot::create(&state_dir, "drill").unwrap().unwrap();
+    let snapshot = state_snapshot::create(&state_dir, "drill")
+        .unwrap()
+        .unwrap();
     assert!(snapshot.valid && snapshot.roots_match);
 
     // A download was killed after staging but before placement.

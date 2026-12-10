@@ -39,18 +39,21 @@ enum Portal {
 /// (the request path is derivable from our unique bus name + handle_token,
 /// so no response can be missed), then call the method and block for the
 /// user's answer.
-fn portal(
-    member: &str,
-    title: &str,
-    extra: Vec<(&'static str, Value<'static>)>,
-) -> Portal {
-    let Ok(conn) = Connection::session() else { return Portal::Unavailable };
+fn portal(member: &str, title: &str, extra: Vec<(&'static str, Value<'static>)>) -> Portal {
+    let Ok(conn) = Connection::session() else {
+        return Portal::Unavailable;
+    };
     static N: AtomicU64 = AtomicU64::new(0);
-    let token = format!("pd_{}_{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed));
-    let Some(unique) = conn.unique_name() else { return Portal::Unavailable };
+    let token = format!(
+        "pd_{}_{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    );
+    let Some(unique) = conn.unique_name() else {
+        return Portal::Unavailable;
+    };
     let owner = unique.as_str().trim_start_matches(':').replace('.', "_");
-    let req_path =
-        format!("/org/freedesktop/portal/desktop/request/{owner}/{token}");
+    let req_path = format!("/org/freedesktop/portal/desktop/request/{owner}/{token}");
 
     let mut options: HashMap<&str, Value> = HashMap::new();
     options.insert("handle_token", Value::from(token.as_str()));
@@ -95,12 +98,16 @@ fn portal(
     if code != 0 {
         return Portal::Cancel; // the user cancelled
     }
-    let Some(uris) = results.get("uris") else { return Portal::Cancel };
+    let Some(uris) = results.get("uris") else {
+        return Portal::Cancel;
+    };
     let inner = match uris {
         Value::Value(b) => &**b,
         other => other,
     };
-    let Value::Array(arr) = inner else { return Portal::Cancel };
+    let Value::Array(arr) = inner else {
+        return Portal::Cancel;
+    };
     let paths: Vec<PathBuf> = arr
         .iter()
         .filter_map(|v| match v {
@@ -291,10 +298,7 @@ mod tests {
             uri_to_path("file:///home/me/My%20File.txt").unwrap(),
             PathBuf::from("/home/me/My File.txt")
         );
-        assert_eq!(
-            uri_to_path("file:///a/b").unwrap(),
-            PathBuf::from("/a/b")
-        );
+        assert_eq!(uri_to_path("file:///a/b").unwrap(), PathBuf::from("/a/b"));
         assert!(uri_to_path("https://example.com/x").is_none());
         assert!(uri_to_path("file:///bad%zz").is_none());
     }

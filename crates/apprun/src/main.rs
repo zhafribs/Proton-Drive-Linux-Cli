@@ -69,7 +69,10 @@ fn main() {
     let engine = root.join("usr/bin/proton-engine");
 
     if !cli.is_file() {
-        eprintln!("proton-drive: payload missing from AppImage ({})", cli.display());
+        eprintln!(
+            "proton-drive: payload missing from AppImage ({})",
+            cli.display()
+        );
         exit(127);
     }
 
@@ -80,7 +83,10 @@ fn main() {
     match route {
         Route::Engine => {
             if !engine.is_file() {
-                eprintln!("proton-engine: missing from AppImage ({})", engine.display());
+                eprintln!(
+                    "proton-engine: missing from AppImage ({})",
+                    engine.display()
+                );
                 exit(127);
             }
             let err = Command::new(&engine)

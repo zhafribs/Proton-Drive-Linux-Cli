@@ -1,9 +1,9 @@
 //! Home: the status hero, three honest metrics, a compact activity preview,
 //! and the actions people actually use.
 
+use super::{AppCtx, Dialog, activity, cloud, settings::Draft, widgets};
 use crate::i18n::rt;
 use crate::i18n::{TrUi, t};
-use super::{AppCtx, Dialog, activity, cloud, settings::Draft, widgets};
 use crate::{health, service, util};
 use eframe::egui;
 
@@ -81,14 +81,7 @@ fn draw_inner(app: &mut HomeView, ui: &mut egui::Ui) {
     let signed_out = status == health::UiStatus::SignedOut;
     let signing_in = status == health::UiStatus::SigningIn;
 
-    page_head(
-        app,
-        ui,
-        logged_in,
-        needs_login,
-        signed_out,
-        signing_in,
-    );
+    page_head(app, ui, logged_in, needs_login, signed_out, signing_in);
 
     let animate = app.ctx.prefs.motion_enabled();
     ui.add_space(14.0);
@@ -349,7 +342,9 @@ fn metrics(app: &HomeView, ui: &mut egui::Ui) {
         .stats
         .map(|(_, b)| service::human_size(b))
         .unwrap_or_else(|| "\u{2014}".to_string());
-    let last = app.ctx.health
+    let last = app
+        .ctx
+        .health
         .last_audit_dt()
         .map(|dt| util::rel_time(Some(dt)))
         .unwrap_or_else(|| "Not yet".to_string());
@@ -382,81 +377,89 @@ fn cloud_storage(app: &HomeView, ui: &mut egui::Ui) {
         ui,
         Some(crate::i18n::tr("Cloud storage", "Storan awan")),
         |ui| {
-        let Some((used, total, drive, photos, fetched)) = quota else {
-            ui.label(
-                rt(if app.active {
-                    crate::i18n::tr(
-                        "Waiting for the sync service to report your storage quota.",
-                        "Menunggu perkhidmatan segerak melaporkan kuota storan anda.",
-                    )
-                } else {
-                    crate::i18n::tr(
-                        "Start syncing to load your cloud storage quota.",
-                        "Mulakan penyegerakan untuk memuatkan kuota storan awan anda.",
-                    )
-                })
-                .size(12.0)
-                .weak(),
-            );
-            if let Some((drive_bytes, _, _)) = cloud::snapshot_usage(&app.ctx.paths.snapshot_file) {
-                ui.add_space(6.0);
+            let Some((used, total, drive, photos, fetched)) = quota else {
                 ui.label(
-                    rt(format!(
-                        "Drive data seen by the last walk: {}",
-                        service::human_size(drive_bytes)
-                    ))
-                    .size(11.5)
+                    rt(if app.active {
+                        crate::i18n::tr(
+                            "Waiting for the sync service to report your storage quota.",
+                            "Menunggu perkhidmatan segerak melaporkan kuota storan anda.",
+                        )
+                    } else {
+                        crate::i18n::tr(
+                            "Start syncing to load your cloud storage quota.",
+                            "Mulakan penyegerakan untuk memuatkan kuota storan awan anda.",
+                        )
+                    })
+                    .size(12.0)
                     .weak(),
                 );
-            }
-            return;
-        };
-        let free = total.saturating_sub(used);
-        let ratio = if total == 0 {
-            0.0
-        } else {
-            (used as f32 / total as f32).clamp(0.0, 1.0)
-        };
-        // Photos live in a volume of their own, so a single "Drive" figure
-        // covered both and never tallied with the Drive folder.
-        let split = if photos > 0 {
-            format!(
-                "Drive {} \u{b7} Photos {}",
-                service::human_size(drive),
-                service::human_size(photos)
-            )
-        } else {
-            format!("Drive {}", service::human_size(drive))
-        };
-        ui.columns(2, |cols| {
-            storage_stat(&mut cols[0], "Used", &service::human_size(used), &split);
-            storage_stat(&mut cols[1], "Free", &service::human_size(free), &format!("of {}", service::human_size(total)));
-        });
-        ui.add_space(8.0);
-        ui.add(
-            egui::ProgressBar::new(ratio)
-                .desired_width(ui.available_width())
-                .text(format!("{:.1}%", ratio * 100.0)),
-        );
-        ui.add_space(5.0);
-        let updated = chrono::DateTime::parse_from_rfc3339(&fetched)
-            .map(|dt| util::rel_time(Some(dt)))
-            .unwrap_or_default();
-        let detail = if updated.is_empty() {
-            format!(
-                "{} of {} used \u{b7} shared across Proton apps",
-                service::human_size(used),
-                service::human_size(total)
-            )
-        } else {
-            format!(
-                "{} of {} used \u{b7} shared across Proton apps \u{b7} updated {updated}",
-                service::human_size(used),
-                service::human_size(total)
-            )
-        };
-        ui.label(rt(detail).size(11.5).weak());
-    });
+                if let Some((drive_bytes, _, _)) =
+                    cloud::snapshot_usage(&app.ctx.paths.snapshot_file)
+                {
+                    ui.add_space(6.0);
+                    ui.label(
+                        rt(format!(
+                            "Drive data seen by the last walk: {}",
+                            service::human_size(drive_bytes)
+                        ))
+                        .size(11.5)
+                        .weak(),
+                    );
+                }
+                return;
+            };
+            let free = total.saturating_sub(used);
+            let ratio = if total == 0 {
+                0.0
+            } else {
+                (used as f32 / total as f32).clamp(0.0, 1.0)
+            };
+            // Photos live in a volume of their own, so a single "Drive" figure
+            // covered both and never tallied with the Drive folder.
+            let split = if photos > 0 {
+                format!(
+                    "Drive {} \u{b7} Photos {}",
+                    service::human_size(drive),
+                    service::human_size(photos)
+                )
+            } else {
+                format!("Drive {}", service::human_size(drive))
+            };
+            ui.columns(2, |cols| {
+                storage_stat(&mut cols[0], "Used", &service::human_size(used), &split);
+                storage_stat(
+                    &mut cols[1],
+                    "Free",
+                    &service::human_size(free),
+                    &format!("of {}", service::human_size(total)),
+                );
+            });
+            ui.add_space(8.0);
+            ui.add(
+                egui::ProgressBar::new(ratio)
+                    .desired_width(ui.available_width())
+                    .text(format!("{:.1}%", ratio * 100.0)),
+            );
+            ui.add_space(5.0);
+            let updated = chrono::DateTime::parse_from_rfc3339(&fetched)
+                .map(|dt| util::rel_time(Some(dt)))
+                .unwrap_or_default();
+            let detail = if updated.is_empty() {
+                format!(
+                    "{} of {} used \u{b7} shared across Proton apps",
+                    service::human_size(used),
+                    service::human_size(total)
+                )
+            } else {
+                format!(
+                    "{} of {} used \u{b7} shared across Proton apps \u{b7} updated {updated}",
+                    service::human_size(used),
+                    service::human_size(total)
+                )
+            };
+            ui.label(rt(detail).size(11.5).weak());
+        },
+    );
 }
 
 fn storage_stat(ui: &mut egui::Ui, label: &str, value: &str, sub: &str) {
@@ -467,7 +470,9 @@ fn storage_stat(ui: &mut egui::Ui, label: &str, value: &str, sub: &str) {
 }
 
 fn sync_details(app: &mut HomeView, ui: &mut egui::Ui) {
-    let next = app.ctx.health
+    let next = app
+        .ctx
+        .health
         .next_poll_dt()
         .map(next_check_label)
         .unwrap_or_else(|| "Not scheduled".to_string());
@@ -475,7 +480,9 @@ fn sync_details(app: &mut HomeView, ui: &mut egui::Ui) {
         .and_then(|(_, _, ts)| chrono::DateTime::from_timestamp(ts as i64, 0))
         .map(|dt| util::rel_time(Some(dt.fixed_offset())))
         .unwrap_or_else(|| "Not yet".to_string());
-    let engine = app.ctx.health
+    let engine = app
+        .ctx
+        .health
         .build
         .clone()
         .unwrap_or_else(|| crate::GUI_VERSION.to_string());
@@ -484,7 +491,9 @@ fn sync_details(app: &mut HomeView, ui: &mut egui::Ui) {
     } else {
         app.draft.remote.clone()
     };
-    let interval = app.ctx.health
+    let interval = app
+        .ctx
+        .health
         .interval
         .filter(|s| *s > 0)
         .map(interval_label)
@@ -499,28 +508,27 @@ fn sync_details(app: &mut HomeView, ui: &mut egui::Ui) {
                 crate::i18n::tr("Next check", "Semakan seterusnya"),
                 &next,
             );
-            detail_row(ui, crate::i18n::tr("Cloud walk", "Laluan awan"), &cloud_walk);
-            detail_row(ui, crate::i18n::tr("App build", "Binaan aplikasi"), &engine);
             detail_row(
                 ui,
-                crate::i18n::tr("Remote folder", "Folder jauh"),
-                &remote,
+                crate::i18n::tr("Cloud walk", "Laluan awan"),
+                &cloud_walk,
             );
+            detail_row(ui, crate::i18n::tr("App build", "Binaan aplikasi"), &engine);
+            detail_row(ui, crate::i18n::tr("Remote folder", "Folder jauh"), &remote);
             detail_row(
                 ui,
                 crate::i18n::tr("Check interval", "Selang semakan"),
                 &interval,
             );
-    });
+        },
+    );
 }
 
 fn detail_row(ui: &mut egui::Ui, label: &str, value: &str) {
     ui.horizontal(|ui| {
         ui.label(rt(label).size(11.5).weak());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add(
-                egui::Label::new(rt(value).size(12.0).strong()).truncate(),
-            );
+            ui.add(egui::Label::new(rt(value).size(12.0).strong()).truncate());
         });
     });
     ui.add_space(7.0);

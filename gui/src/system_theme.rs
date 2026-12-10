@@ -85,7 +85,10 @@ pub fn detect() -> Theme {
     }
     candidates.push(kde);
     candidates.push(xfce);
-    candidates.into_iter().find_map(|read| read()).unwrap_or(Theme::Light)
+    candidates
+        .into_iter()
+        .find_map(|read| read())
+        .unwrap_or(Theme::Light)
 }
 
 fn desktop_env() -> String {
@@ -131,15 +134,12 @@ pub fn watch(ctx: egui::Context) -> mpsc::Receiver<Theme> {
     let signal_ctx = ctx.clone();
     std::thread::spawn(move || {
         let Some(conn) = session() else { return };
-        let Ok(proxy) = Proxy::new(
-            &conn,
-            PORTAL_SERVICE,
-            PORTAL_PATH,
-            SETTINGS_IFACE,
-        ) else {
+        let Ok(proxy) = Proxy::new(&conn, PORTAL_SERVICE, PORTAL_PATH, SETTINGS_IFACE) else {
             return;
         };
-        let Ok(mut signals) = proxy.receive_signal("SettingChanged") else { return };
+        let Ok(mut signals) = proxy.receive_signal("SettingChanged") else {
+            return;
+        };
         for message in &mut signals {
             if !is_color_scheme_change(&message) {
                 continue;
@@ -153,12 +153,14 @@ pub fn watch(ctx: egui::Context) -> mpsc::Receiver<Theme> {
 
     // The portal signal is the fast path; desktops whose portal never emits
     // SettingChanged (and the non-portal fallbacks above) still get noticed.
-    std::thread::spawn(move || loop {
-        std::thread::sleep(POLL);
-        if tx.send(detect()).is_err() {
-            break;
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(POLL);
+            if tx.send(detect()).is_err() {
+                break;
+            }
+            ctx.request_repaint();
         }
-        ctx.request_repaint();
     });
 
     rx
@@ -180,9 +182,7 @@ fn is_color_scheme_change(message: &zbus::Message) -> bool {
     message
         .body()
         .deserialize::<(String, String, Value)>()
-        .map(|(namespace, key, _)| {
-            namespace == APPEARANCE_NS && key == COLOR_SCHEME_KEY
-        })
+        .map(|(namespace, key, _)| namespace == APPEARANCE_NS && key == COLOR_SCHEME_KEY)
         .unwrap_or(false)
 }
 
@@ -430,7 +430,9 @@ mod tests {
         // A custom scheme without a dark marker still follows the actual
         // window background.
         assert_eq!(
-            parse_kde_globals("[General]\nColorScheme=MyScheme\n[Colors:Window]\nBackgroundNormal=20,20,20\n"),
+            parse_kde_globals(
+                "[General]\nColorScheme=MyScheme\n[Colors:Window]\nBackgroundNormal=20,20,20\n"
+            ),
             Some(Theme::Dark)
         );
     }

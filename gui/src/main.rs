@@ -231,17 +231,28 @@ fn diagnose() -> Result<(), String> {
     let h = health::read(&p.health_file);
 
     diag!(out, "Proton Drive for Linux {GUI_VERSION}");
-    diag!(out, "Platform {} {}", std::env::consts::OS, std::env::consts::ARCH);
+    diag!(
+        out,
+        "Platform {} {}",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
     diag!(out, "Config {}", p.conf_file.display());
     diag!(out, "State {}", p.state_dir.display());
-    diag!(out, "Local {local} (exists: {})", Path::new(&local).is_dir());
+    diag!(
+        out,
+        "Local {local} (exists: {})",
+        Path::new(&local).is_dir()
+    );
     diag!(out, "Remote {remote}");
-    diag!(out, 
+    diag!(
+        out,
         "Theme {} · interface {}%",
         prefs.theme().as_str(),
         prefs.ui_scale().percent()
     );
-    diag!(out, 
+    diag!(
+        out,
         "Service active={} enabled={} supervisor={}",
         service::is_active(),
         service::is_enabled(),
@@ -254,11 +265,7 @@ fn diagnose() -> Result<(), String> {
             diag!(out, "CLI version {}", cli::cli_version(&cli));
             diag!(out, "Session probe (fs info {remote}):");
             match cli::probe_session(&cli, &remote) {
-                Ok(probe) => diag!(
-                    out,
-                    "  ok: {}",
-                    probe.lines().next().unwrap_or("").trim()
-                ),
+                Ok(probe) => diag!(out, "  ok: {}", probe.lines().next().unwrap_or("").trim()),
                 Err(e) => diag!(out, "  failed: {e}"),
             }
         }
@@ -266,7 +273,11 @@ fn diagnose() -> Result<(), String> {
     }
 
     diag!(out, "Network drive-api.proton.me:443 ...");
-    match "drive-api.proton.me:443".to_socket_addrs().ok().and_then(|mut a| a.next()) {
+    match "drive-api.proton.me:443"
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut a| a.next())
+    {
         Some(addr) => match TcpStream::connect_timeout(&addr, Duration::from_secs(5)) {
             Ok(_) => diag!(out, "connected ({addr})"),
             Err(e) => diag!(out, "failed ({addr}): {e}"),
@@ -275,7 +286,8 @@ fn diagnose() -> Result<(), String> {
     }
 
     diag!(out, "\nhealth.json:");
-    diag!(out, 
+    diag!(
+        out,
         "{}",
         serde_json::to_string_pretty(&h).unwrap_or_else(|_| "unreadable".to_string())
     );

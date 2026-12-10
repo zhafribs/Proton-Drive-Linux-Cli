@@ -5,10 +5,10 @@
 //! groups by day and asks. JPEG and PNG thumbnails are decoded locally; other
 //! formats keep a labelled placeholder instead of a misleadingly blank tile.
 
-use crate::i18n::{rt, t, TrUi};
 use super::{AppCtx, Dialog, Toast, widgets};
-use crate::{cli, health};
+use crate::i18n::{TrUi, rt, t};
 use crate::theme;
+use crate::{cli, health};
 use eframe::egui;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -208,11 +208,7 @@ fn draw_upload_issues(
             }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    rt("The other photos were not affected.")
-                        .size(12.0)
-                        .weak(),
-                );
+                ui.label(rt("The other photos were not affected.").size(12.0).weak());
                 if ui
                     .add_enabled(can_retry, egui::Button::new(t("Retry uploads")))
                     .on_disabled_hover_text(if signed_out {
@@ -237,10 +233,7 @@ fn draw_upload_issues(
         };
         widgets::card(ui, Some(&title), |ui| {
             for issue in skipped.iter().take(5) {
-                ui.label(
-                    rt(format!("{} {}", issue.name, issue.reason))
-                        .size(12.0),
-                );
+                ui.label(rt(format!("{} {}", issue.name, issue.reason)).size(12.0));
             }
             if skipped.len() > 5 {
                 ui.label(
@@ -343,8 +336,7 @@ fn render_summary(app: &mut PhotoView, s: &SyncSummary) -> String {
         if crate::health::is_login_error(&s.error) {
             return "Sign in again to sync photos.".to_string();
         }
-        let hold = s.error.starts_with("Photo timeline")
-            || s.error.starts_with("Photo folder");
+        let hold = s.error.starts_with("Photo timeline") || s.error.starts_with("Photo folder");
         let prefix = if hold {
             "Photo sync is on hold: "
         } else {
@@ -490,7 +482,12 @@ pub fn request_sync(app: &mut PhotoView, uid: Option<&str>) {
         };
         return;
     }
-    if app.ctx.conf.get("PROTON_SYNC_PHOTOS").is_some_and(|v| v == "0") {
+    if app
+        .ctx
+        .conf
+        .get("PROTON_SYNC_PHOTOS")
+        .is_some_and(|v| v == "0")
+    {
         app.photos.status = "Photo sync is off in Settings.".to_string();
         return;
     }
@@ -852,7 +849,11 @@ fn request_thumb(app: &mut PhotoView, name: &str, path: std::path::PathBuf, stam
 /// RTL layout: Open folder sits on the right, Sync photos on the left.
 fn photo_actions(app: &mut PhotoView, ui: &mut egui::Ui) {
     let dir = local_dir(app);
-    let photo_sync_on = app.ctx.conf.get("PROTON_SYNC_PHOTOS").is_none_or(|v| v != "0");
+    let photo_sync_on = app
+        .ctx
+        .conf
+        .get("PROTON_SYNC_PHOTOS")
+        .is_none_or(|v| v != "0");
     let syncing =
         app.ctx.health.status == "syncing" || app.ctx.health.phase.as_deref() == Some("photos");
     let ready = !app.photos.busy && !app.photos.deleting && !syncing;
@@ -887,9 +888,7 @@ fn photo_actions(app: &mut PhotoView, ui: &mut egui::Ui) {
             .photos
             .items
             .iter()
-            .filter(|p| {
-                !app.photos.shared.contains(&p.name) && !dir.join(&p.name).is_file()
-            })
+            .filter(|p| !app.photos.shared.contains(&p.name) && !dir.join(&p.name).is_file())
             .map(|p| p.uid.clone())
             .collect();
         if missing.is_empty() {
@@ -951,7 +950,11 @@ fn photo_hero(app: &PhotoView, ui: &mut egui::Ui) {
     let needs_login = matches!(status, crate::health::UiStatus::NeedsLogin);
     let paused = matches!(status, crate::health::UiStatus::Paused);
     let starting = matches!(status, crate::health::UiStatus::Starting);
-    let photo_sync_on = app.ctx.conf.get("PROTON_SYNC_PHOTOS").is_none_or(|v| v != "0");
+    let photo_sync_on = app
+        .ctx
+        .conf
+        .get("PROTON_SYNC_PHOTOS")
+        .is_none_or(|v| v != "0");
     let syncing =
         app.ctx.health.status == "syncing" || app.ctx.health.phase.as_deref() == Some("photos");
     let cloud = if app.photos.cloud_count > 0 {
@@ -1161,26 +1164,34 @@ fn photo_metrics(app: &PhotoView, ui: &mut egui::Ui) {
     } else {
         app.photos.items.len() as u64
     };
-    let cloud_label =
-        if !app.photos.sync_error.is_empty()
-            && app.photos.cloud_count == 0
-            && app.photos.items.is_empty()
-        {
-            "Unknown".to_string()
-        } else {
-            cloud.to_string()
-        };
-    let total: u64 = app.photos.items.iter().map(|p| p.size).sum();
-    let disk_label = if app.photos.last_sync_ts.is_some() && app.photos.sync_error.is_empty()
+    let cloud_label = if !app.photos.sync_error.is_empty()
+        && app.photos.cloud_count == 0
+        && app.photos.items.is_empty()
     {
+        "Unknown".to_string()
+    } else {
+        cloud.to_string()
+    };
+    let total: u64 = app.photos.items.iter().map(|p| p.size).sum();
+    let disk_label = if app.photos.last_sync_ts.is_some() && app.photos.sync_error.is_empty() {
         app.photos.disk_count.to_string()
     } else {
         "Unknown".to_string()
     };
     ui.columns(3, |cols| {
         widgets::metric(&mut cols[0], "In the cloud", &cloud_label, "Proton Photos");
-        widgets::metric(&mut cols[1], "Library size", &size_label(total), "All photos");
-        widgets::metric(&mut cols[2], "On this computer", &disk_label, "Local copies");
+        widgets::metric(
+            &mut cols[1],
+            "Library size",
+            &size_label(total),
+            "All photos",
+        );
+        widgets::metric(
+            &mut cols[2],
+            "On this computer",
+            &disk_label,
+            "Local copies",
+        );
     });
 }
 
@@ -1191,7 +1202,11 @@ pub fn draw(app: &mut PhotoView, ui: &mut egui::Ui) {
     }
     app.photos.thumb_gen = app.photos.thumb_gen.wrapping_add(1);
 
-    let photo_sync_on = app.ctx.conf.get("PROTON_SYNC_PHOTOS").is_none_or(|v| v != "0");
+    let photo_sync_on = app
+        .ctx
+        .conf
+        .get("PROTON_SYNC_PHOTOS")
+        .is_none_or(|v| v != "0");
     let syncing =
         app.ctx.health.status == "syncing" || app.ctx.health.phase.as_deref() == Some("photos");
     let ready = !app.photos.busy && !app.photos.deleting && !syncing;
@@ -1252,7 +1267,10 @@ pub fn draw(app: &mut PhotoView, ui: &mut egui::Ui) {
                 ui.label(rt(format!("{} selected", sel.len())).strong());
                 ui.add_space(4.0);
                 if ui
-                    .add_enabled(can_act, egui::Button::new(format!("Download {}", sel.len())))
+                    .add_enabled(
+                        can_act,
+                        egui::Button::new(format!("Download {}", sel.len())),
+                    )
                     .clicked()
                 {
                     let missing: Vec<String> = app
@@ -1267,11 +1285,10 @@ pub fn draw(app: &mut PhotoView, ui: &mut egui::Ui) {
                         .map(|p| p.uid.clone())
                         .collect();
                     if missing.is_empty() {
-                        let skipped = app
-                            .photos
-                            .items
-                            .iter()
-                            .any(|p| sel.contains(&p.uid) && app.photos.shared.contains(&p.name));
+                        let skipped =
+                            app.photos.items.iter().any(|p| {
+                                sel.contains(&p.uid) && app.photos.shared.contains(&p.name)
+                            });
                         app.photos.status = if skipped {
                             "Some selected photos share a file name with another photo and \
                              were skipped. Download them individually or rename the local copy."
@@ -1332,9 +1349,7 @@ pub fn draw(app: &mut PhotoView, ui: &mut egui::Ui) {
                 {
                     refresh(app);
                 }
-                ui.label(
-                    rt(&error).color(theme::danger_text(ui.visuals())),
-                );
+                ui.label(rt(&error).color(theme::danger_text(ui.visuals())));
             });
         });
     }
@@ -1363,11 +1378,7 @@ pub fn draw(app: &mut PhotoView, ui: &mut egui::Ui) {
             if app.photos.items.is_empty() {
                 if !app.photos.loading && app.photos.error.is_empty() {
                     ui.add_space(18.0);
-                    ui.label(
-                        rt("No photos in your timeline yet.")
-                            .weak()
-                            .size(13.5),
-                    );
+                    ui.label(rt("No photos in your timeline yet.").weak().size(13.5));
                     ui.add_space(4.0);
                     ui.label(
                         rt("Photos you upload from the Proton apps appear here.")
@@ -1681,8 +1692,7 @@ fn tile(
                 && (resp.clicked()
                     || (resp.has_focus()
                         && ui.input(|i| {
-                            i.key_pressed(egui::Key::Enter)
-                                || i.key_pressed(egui::Key::Space)
+                            i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)
                         })))
             {
                 if selected {
@@ -1774,7 +1784,10 @@ mod tests {
             std::fs::read_dir(&state)
                 .unwrap()
                 .filter_map(Result::ok)
-                .any(|e| e.file_name().to_string_lossy().starts_with("photos-state.json.bak-"))
+                .any(|e| e
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("photos-state.json.bak-"))
         );
         let _ = std::fs::remove_dir_all(&root);
     }

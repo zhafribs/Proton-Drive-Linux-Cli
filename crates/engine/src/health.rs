@@ -19,7 +19,11 @@ pub fn health_path() -> std::path::PathBuf {
 pub fn write_health(health: &Health) {
     let prev = proton_core::health::read(&health_path());
     let mut h = health.clone();
-    h.ts = Some(chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string());
+    h.ts = Some(
+        chrono::Local::now()
+            .format("%Y-%m-%dT%H:%M:%S%:z")
+            .to_string(),
+    );
     // Stamp the build this engine was launched from (set by the unit), so the
     // GUI can restart a service that is still exec'ing an older AppImage.
     if h.build.is_none() {

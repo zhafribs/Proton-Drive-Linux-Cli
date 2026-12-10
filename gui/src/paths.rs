@@ -10,8 +10,7 @@ use std::sync::OnceLock;
 pub const REPO_URL: &str = "https://github.com/zhafribs/Proton-Drive-Linux-Cli";
 pub const RELEASE_API: &str =
     "https://api.github.com/repos/zhafribs/Proton-Drive-Linux-Cli/releases/latest";
-pub const RELEASE_PAGE: &str =
-    "https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/latest";
+pub const RELEASE_PAGE: &str = "https://github.com/zhafribs/Proton-Drive-Linux-Cli/releases/latest";
 pub const JOURNAL_UNIT: &str = "proton-sync";
 
 /// True inside the Flatpak sandbox. Flatpak owns updates, the menu entry and
@@ -114,11 +113,12 @@ pub fn find_icon_svg() -> Option<PathBuf> {
         cands.push(PathBuf::from(lib).join("usr/lib/proton-sync/protondrive-icon.svg"));
     }
     if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent() {
-            cands.push(dir.join("../usr/lib/proton-sync/protondrive-icon.svg"));
-            cands.push(dir.join("../src/protondrive-icon.svg"));
-            cands.push(dir.join("protondrive-icon.svg"));
-        }
+        && let Some(dir) = exe.parent()
+    {
+        cands.push(dir.join("../usr/lib/proton-sync/protondrive-icon.svg"));
+        cands.push(dir.join("../src/protondrive-icon.svg"));
+        cands.push(dir.join("protondrive-icon.svg"));
+    }
     if let Some(data) = dirs::data_dir().filter(|p| p.is_absolute()) {
         cands.push(data.join("icons/hicolor/scalable/apps/proton-drive-gui.svg"));
     } else if let Some(home) = dirs::home_dir() {

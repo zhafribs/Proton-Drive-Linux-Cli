@@ -19,8 +19,7 @@ pub fn scan_local(root: &Path, filter: &Filter) -> Result<LocalTree> {
 }
 
 fn walk(dir: &Path, rel_base: &str, filter: &Filter, tree: &mut LocalTree) -> Result<()> {
-    let read = fs::read_dir(dir)
-        .map_err(|e| anyhow!("reading {}: {e}", dir.display()))?;
+    let read = fs::read_dir(dir).map_err(|e| anyhow!("reading {}: {e}", dir.display()))?;
     let mut entries: Vec<_> = read
         .collect::<std::io::Result<Vec<_>>>()
         .map_err(|e| anyhow!("reading {}: {e}", dir.display()))?;
@@ -34,8 +33,8 @@ fn walk(dir: &Path, rel_base: &str, filter: &Filter, tree: &mut LocalTree) -> Re
             format!("{rel_base}/{name}")
         };
         let path = entry.path();
-        let meta = fs::symlink_metadata(&path)
-            .map_err(|e| anyhow!("reading {}: {e}", path.display()))?;
+        let meta =
+            fs::symlink_metadata(&path).map_err(|e| anyhow!("reading {}: {e}", path.display()))?;
         let kind = meta.file_type();
 
         if Filter::skip_name(&name) || filter.excluded(&rel) {
@@ -132,7 +131,14 @@ pub fn remote_fingerprint(cli: &Cli, remote_root: &str) -> Result<Vec<i64>> {
 /// Pure decision for the cached-walk fast path: the fingerprint must match,
 /// the walk must be fresh enough, and the skip budget must still have room.
 /// Separated from I/O so the staleness rules are unit-testable.
-fn cache_usable(snap: &proton_core::snapshot::Snapshot, sig: &str, fp: &[i64], now: f64, max_age: f64, max_skips: u32) -> bool {
+fn cache_usable(
+    snap: &proton_core::snapshot::Snapshot,
+    sig: &str,
+    fp: &[i64],
+    now: f64,
+    max_age: f64,
+    max_skips: u32,
+) -> bool {
     snap.sig == sig
         && !snap.tree.is_empty()
         && snap.fp == fp
@@ -159,7 +165,14 @@ fn try_cached_tree(cli: &Cli, remote_root: &str, filter: &Filter) -> Result<Opti
         .unwrap_or(0.0);
     let max_age = cli::cfg_int("PROTON_SYNC_FAST_REMOTE_MAX_AGE", 21600, 604800) as f64;
     let max_skips = cli::cfg_int("PROTON_SYNC_FAST_REMOTE_MAX_SKIPS", 6, 48) as u32;
-    if !cache_usable(&snap, &filter.signature(remote_root), &fp, now, max_age, max_skips) {
+    if !cache_usable(
+        &snap,
+        &filter.signature(remote_root),
+        &fp,
+        now,
+        max_age,
+        max_skips,
+    ) {
         return Ok(None);
     }
     let mut updated = snap.clone();
@@ -334,7 +347,9 @@ fn move_subtree(tree: &mut RemoteTree, old: &str, new: &str) {
         .map(|(k, _)| k.clone())
         .collect();
     for k in keys {
-        let Some(value) = tree.remove(&k) else { continue };
+        let Some(value) = tree.remove(&k) else {
+            continue;
+        };
         let new_key = if k == old {
             new.to_string()
         } else {
@@ -380,13 +395,15 @@ pub fn apply_scope(
         .iter()
         .map(|(r, _)| r.rsplit('/').next().unwrap_or(r).to_string())
         .collect();
-    let fresh_uids: std::collections::HashSet<String> = fresh
-        .iter()
-        .filter_map(|(_, n)| n.uid.clone())
-        .collect();
+    let fresh_uids: std::collections::HashSet<String> =
+        fresh.iter().filter_map(|(_, n)| n.uid.clone()).collect();
 
     for (child_rel, node) in &fresh {
-        let name = child_rel.rsplit('/').next().unwrap_or(child_rel).to_string();
+        let name = child_rel
+            .rsplit('/')
+            .next()
+            .unwrap_or(child_rel)
+            .to_string();
         let uid = node.uid.clone();
         let prev_name = uid.as_ref().and_then(|u| old_by_uid.get(u)).cloned();
         let same_name = old_children.get(&name).cloned();
@@ -412,8 +429,8 @@ pub fn apply_scope(
     }
 
     for (name, (key, uid)) in &old_children {
-        let present = fresh_names.contains(name)
-            || uid.as_ref().is_some_and(|u| fresh_uids.contains(u));
+        let present =
+            fresh_names.contains(name) || uid.as_ref().is_some_and(|u| fresh_uids.contains(u));
         if !present {
             remove_subtree(tree, key);
         }
@@ -448,9 +465,7 @@ pub fn scan_remote(
         // cached tree is authoritative and no per-folder listing runs. The
         // periodic forced full walk bounds same-size renames the totals
         // cannot see.
-        if !force_full
-            && let Some(tree) = try_cached_tree(cli, remote_root, filter)?
-        {
+        if !force_full && let Some(tree) = try_cached_tree(cli, remote_root, filter)? {
             return Ok(RemoteScan { tree, full: false });
         }
 
@@ -483,7 +498,11 @@ pub fn scan_remote(
                 let entries = entries?;
                 for (child_rel, entry) in parse_listing(&entries, &rel, filter)? {
                     let is_dir = entry.kind == "dir";
-                    let name = child_rel.rsplit('/').next().unwrap_or(&child_rel).to_string();
+                    let name = child_rel
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or(&child_rel)
+                        .to_string();
                     tree.insert(child_rel.clone(), entry);
                     if is_dir {
                         let child_rpath = format!("{}/{}", rpath, cli::escape(&name));
@@ -543,7 +562,9 @@ mod tests {
         symlink(&outside, root.join("linked-dir")).unwrap();
         symlink(outside.join("inside.txt"), root.join("linked-file")).unwrap();
 
-        let err = scan_local(&root, &Filter::new("", "")).unwrap_err().to_string();
+        let err = scan_local(&root, &Filter::new("", ""))
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("symlink inside the sync folder"), "{err}");
         fs::remove_dir_all(&root).ok();
         fs::remove_dir_all(&outside).ok();
@@ -573,20 +594,62 @@ mod tests {
     #[test]
     fn cached_walk_is_reused_only_when_fresh_matching_and_within_budget() {
         // Fresh, matching fingerprint, budget left: reuse.
-        assert!(cache_usable(&snap(), "/my-files||", &[100, 10], 2000.0, 21600.0, 6));
+        assert!(cache_usable(
+            &snap(),
+            "/my-files||",
+            &[100, 10],
+            2000.0,
+            21600.0,
+            6
+        ));
         // Fingerprint changed: full walk.
-        assert!(!cache_usable(&snap(), "/my-files||", &[99, 10], 2000.0, 21600.0, 6));
+        assert!(!cache_usable(
+            &snap(),
+            "/my-files||",
+            &[99, 10],
+            2000.0,
+            21600.0,
+            6
+        ));
         // Too old: full walk.
-        assert!(!cache_usable(&snap(), "/my-files||", &[100, 10], 1000.0 + 21601.0, 21600.0, 6));
+        assert!(!cache_usable(
+            &snap(),
+            "/my-files||",
+            &[100, 10],
+            1000.0 + 21601.0,
+            21600.0,
+            6
+        ));
         // Skip budget exhausted: forced full walk.
         let mut s = snap();
         s.skips = 6;
-        assert!(!cache_usable(&s, "/my-files||", &[100, 10], 2000.0, 21600.0, 6));
+        assert!(!cache_usable(
+            &s,
+            "/my-files||",
+            &[100, 10],
+            2000.0,
+            21600.0,
+            6
+        ));
         // Empty tree or wrong signature: never reused.
         let mut e = snap();
         e.tree.clear();
-        assert!(!cache_usable(&e, "/my-files||", &[100, 10], 2000.0, 21600.0, 6));
-        assert!(!cache_usable(&snap(), "/other||", &[100, 10], 2000.0, 21600.0, 6));
+        assert!(!cache_usable(
+            &e,
+            "/my-files||",
+            &[100, 10],
+            2000.0,
+            21600.0,
+            6
+        ));
+        assert!(!cache_usable(
+            &snap(),
+            "/other||",
+            &[100, 10],
+            2000.0,
+            21600.0,
+            6
+        ));
     }
 }
 
@@ -645,7 +708,10 @@ esac
         let filter = Filter::new("", "");
         apply_scope(&cli, "/my-files", &filter, &mut tree, "Docs").unwrap();
 
-        assert_eq!(tree.get("Docs/renamed.txt").unwrap().uid.as_deref(), Some("vol~old"));
+        assert_eq!(
+            tree.get("Docs/renamed.txt").unwrap().uid.as_deref(),
+            Some("vol~old")
+        );
         assert!(!tree.contains_key("Docs/old.txt"));
         assert!(tree.contains_key("Docs/new.txt"));
         assert!(tree.contains_key("Docs/Sub/a.txt"));

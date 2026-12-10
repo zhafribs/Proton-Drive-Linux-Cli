@@ -171,7 +171,10 @@ pub fn status_text(status: UiStatus) -> (&'static str, &'static str) {
             ),
         ),
         UiStatus::EngineStopped => (
-            tr("Sync engine isn't running", "Enjin penyegerakan tidak berjalan"),
+            tr(
+                "Sync engine isn't running",
+                "Enjin penyegerakan tidak berjalan",
+            ),
             tr(
                 "Start it to keep your files in sync.",
                 "Mulakannya untuk memastikan fail anda disegerakkan.",
@@ -185,7 +188,10 @@ pub fn status_text(status: UiStatus) -> (&'static str, &'static str) {
             ),
         ),
         UiStatus::Starting => (
-            tr("Starting the sync engine...", "Memulakan enjin penyegerakan..."),
+            tr(
+                "Starting the sync engine...",
+                "Memulakan enjin penyegerakan...",
+            ),
             tr("Just a moment...", "Sebentar..."),
         ),
         UiStatus::Error => (tr("Couldn't sync", "Tidak dapat menyegerakkan"), "{error}"),

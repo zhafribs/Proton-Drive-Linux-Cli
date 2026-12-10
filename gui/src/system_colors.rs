@@ -187,7 +187,10 @@ fn parse(text: &str) -> Option<SystemColors> {
         let Some((name, value)) = rest.split_once(char::is_whitespace) else {
             continue;
         };
-        tokens.insert(name.trim().to_owned(), value.trim().trim_end_matches(';').to_owned());
+        tokens.insert(
+            name.trim().to_owned(),
+            value.trim().trim_end_matches(';').to_owned(),
+        );
     }
     let get = |names: &[&str]| {
         names
@@ -211,9 +214,7 @@ fn resolve(value: &str, tokens: &BTreeMap<String, String>, depth: u8) -> Option<
         if depth > 4 {
             return None;
         }
-        return tokens
-            .get(name)
-            .and_then(|v| resolve(v, tokens, depth + 1));
+        return tokens.get(name).and_then(|v| resolve(v, tokens, depth + 1));
     }
     parse_color(value)
 }
@@ -275,10 +276,22 @@ mod tests {
 
     #[test]
     fn falls_back_to_short_hex_and_rgb() {
-        assert_eq!(parse_color("#abc"), Some(Color32::from_rgb(0xAA, 0xBB, 0xCC)));
-        assert_eq!(parse_color("#11223344"), Some(Color32::from_rgb(0x11, 0x22, 0x33)));
-        assert_eq!(parse_color("rgb(1, 2, 3)"), Some(Color32::from_rgb(1, 2, 3)));
-        assert_eq!(parse_color("rgba(1,2,3,0.5)"), Some(Color32::from_rgb(1, 2, 3)));
+        assert_eq!(
+            parse_color("#abc"),
+            Some(Color32::from_rgb(0xAA, 0xBB, 0xCC))
+        );
+        assert_eq!(
+            parse_color("#11223344"),
+            Some(Color32::from_rgb(0x11, 0x22, 0x33))
+        );
+        assert_eq!(
+            parse_color("rgb(1, 2, 3)"),
+            Some(Color32::from_rgb(1, 2, 3))
+        );
+        assert_eq!(
+            parse_color("rgba(1,2,3,0.5)"),
+            Some(Color32::from_rgb(1, 2, 3))
+        );
         assert_eq!(parse_color("#12345"), None);
         assert_eq!(parse_color("red"), None);
     }
@@ -397,7 +410,10 @@ mod tests {
         let mut tokens = BTreeMap::new();
         tokens.insert("a".to_string(), "@b".to_string());
         tokens.insert("b".to_string(), "#102030".to_string());
-        assert_eq!(resolve("@a", &tokens, 0), Some(Color32::from_rgb(0x10, 0x20, 0x30)));
+        assert_eq!(
+            resolve("@a", &tokens, 0),
+            Some(Color32::from_rgb(0x10, 0x20, 0x30))
+        );
         tokens.insert("b".to_string(), "@a".to_string());
         assert_eq!(resolve("@a", &tokens, 0), None);
     }

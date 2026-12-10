@@ -68,7 +68,10 @@ pub enum Back {
     /// "Restart syncing now" finished; `false` = systemctl refused.
     ServiceRestarted(bool),
     /// A background action finished with a user-visible message.
-    Toast { msg: String, error: bool },
+    Toast {
+        msg: String,
+        error: bool,
+    },
     /// Sign-out succeeded: the old account's caches are gone.
     AccountCleared,
     /// Photo timeline for the Photos page.
@@ -120,11 +123,20 @@ pub enum Back {
     /// Recovery: the state-snapshot listing finished.
     SnapshotsLoaded(Result<Vec<proton_core::state_snapshot::SnapshotInfo>, String>),
     /// Recovery: a restore or permanent delete finished.
-    RecoveryResult { ok: bool, message: String },
+    RecoveryResult {
+        ok: bool,
+        message: String,
+    },
     /// Recovery: a conflict action finished.
-    ConflictResult { ok: bool, message: String },
+    ConflictResult {
+        ok: bool,
+        message: String,
+    },
     /// Recovery: a snapshot create/restore finished.
-    SnapshotResult { ok: bool, message: String },
+    SnapshotResult {
+        ok: bool,
+        message: String,
+    },
     /// Recovery: the read-only recovery check finished.
     RecoveryCheckDone(Result<recovery::CheckResult, String>),
     /// Settings: the sync-folder symlink preflight finished.
@@ -604,12 +616,7 @@ fn shortcut_grid(ui: &mut egui::Ui, id: &str, rows: &[(&str, &str)]) {
         .spacing([20.0, 6.0])
         .show(ui, |ui| {
             for (keys, action) in rows {
-                ui.label(
-                    rt(*keys)
-                        .monospace()
-                        .strong()
-                        .size(12.5),
-                );
+                ui.label(rt(*keys).monospace().strong().size(12.5));
                 ui.label(rt(*action).size(12.5).weak());
                 ui.end_row();
             }
@@ -935,14 +942,18 @@ impl App {
             .login_started
             .is_some_and(|t| t.elapsed() < Duration::from_secs(300))
             && !self.logged_in();
-        let session_error = self.ctx.identity
+        let session_error = self
+            .ctx
+            .identity
             .as_ref()
             .and_then(|i| i.error.as_deref())
             .is_some_and(health::is_login_error);
         // A busy lock, locked keyring or network error is not a sign-out.
         // Leave the identity unknown so the orb shows Starting/Synced instead
         // of the welcome screen; `needs_login` from the engine still wins.
-        let transient_identity_error = self.ctx.identity
+        let transient_identity_error = self
+            .ctx
+            .identity
             .as_ref()
             .and_then(|i| i.error.as_deref())
             .is_some_and(|e| !health::is_login_error(e));
@@ -999,11 +1010,7 @@ impl App {
     fn push_toast(&mut self, msg: String, error: bool) {
         if self.toasts.len() >= 4 {
             // Drop an old info before an unacknowledged error.
-            let idx = self
-                .toasts
-                .iter()
-                .position(|t| !t.error)
-                .unwrap_or(0);
+            let idx = self.toasts.iter().position(|t| !t.error).unwrap_or(0);
             self.toasts.remove(idx);
         }
         self.toasts.push_back(Toast {
@@ -1131,7 +1138,9 @@ impl App {
                 settings::SettingsAction::CheckUpdates => self.action_check_updates(),
                 settings::SettingsAction::DownloadUpdate => self.action_download_update(),
                 settings::SettingsAction::RestartService => self.action_restart_service(),
-                settings::SettingsAction::ResetCloud => cloud::reset(&mut self.cloud, &self.ctx.paths),
+                settings::SettingsAction::ResetCloud => {
+                    cloud::reset(&mut self.cloud, &self.ctx.paths)
+                }
             }
         }
     }
@@ -1162,7 +1171,8 @@ impl App {
 
     pub fn action_open_folder(&self) {
         let root = expand_user(
-            self.ctx.conf
+            self.ctx
+                .conf
                 .get("PROTON_SYNC_LOCAL")
                 .map(String::as_str)
                 .unwrap_or(""),
@@ -1181,7 +1191,8 @@ impl App {
     /// the sync root when the target is gone).
     pub fn action_open_sync_path(&self, rel: &str) {
         let root = expand_user(
-            self.ctx.conf
+            self.ctx
+                .conf
                 .get("PROTON_SYNC_LOCAL")
                 .map(String::as_str)
                 .unwrap_or(""),
@@ -1437,7 +1448,8 @@ impl App {
                     if id.logged_in {
                         self.login_started = None;
                         if let Some(email) = id.email.clone() {
-                            let _ = std::fs::write(self.ctx.paths.state_dir.join("last-email"), &email);
+                            let _ =
+                                std::fs::write(self.ctx.paths.state_dir.join("last-email"), &email);
                             self.last_email = Some(email);
                         }
                         if was_signing_in || signed_in_now {
@@ -1605,9 +1617,7 @@ impl App {
                     self.finish_cloud_login();
                 }
                 Back::CloudPickFailed(msg) => self.toast_error(msg),
-                Back::RecoveryLoaded(result) => {
-                    recovery::on_loaded(&mut self.recovery, result)
-                }
+                Back::RecoveryLoaded(result) => recovery::on_loaded(&mut self.recovery, result),
                 Back::ConflictsLoaded(result) => {
                     recovery::on_conflicts_loaded(&mut self.recovery, result)
                 }
@@ -1625,12 +1635,7 @@ impl App {
                 }
                 Back::RecoveryCheckDone(result) => {
                     let now = self.now();
-                    recovery::on_check_done(
-                        &mut self.recovery,
-                        &mut self.toasts,
-                        now,
-                        result,
-                    )
+                    recovery::on_check_done(&mut self.recovery, &mut self.toasts, now, result)
                 }
                 Back::SymlinkScan(result) => settings::on_symlink_scan(
                     &mut self.save_checking,
@@ -1689,9 +1694,7 @@ impl App {
                             }
                         }
                         Err(e) => {
-                            self.upd.label = format!(
-                                "Could not check for updates right now. {e}"
-                            );
+                            self.upd.label = format!("Could not check for updates right now. {e}");
                             self.upd.available = None;
                         }
                     }
@@ -1745,7 +1748,11 @@ impl App {
         let colors_changed = self.colors_rx.try_iter().count() > 0;
         if (theme_changed || colors_changed)
             && self.ctx.prefs.color_source() == prefs::ColorSource::System
-            && theme::refresh(ctx, prefs::ColorSource::System, self.ctx.prefs.motion_enabled())
+            && theme::refresh(
+                ctx,
+                prefs::ColorSource::System,
+                self.ctx.prefs.motion_enabled(),
+            )
         {
             ctx.request_repaint();
         }
@@ -1785,8 +1792,7 @@ impl App {
         // A timeout/lock error is not a sign-out: retry it even when the
         // engine is not running, or a transient probe failure would leave a
         // signed-in user on the welcome screen for the whole session.
-        let transient_error =
-            identity_error.is_some_and(|e| !health::is_login_error(e));
+        let transient_error = identity_error.is_some_and(|e| !health::is_login_error(e));
         let probe_retryable = self.ctx.identity.as_ref().is_some_and(|i| {
             i.error
                 .as_deref()
@@ -1994,27 +2000,13 @@ impl App {
                 ui.add(egui::Image::new((tex.id(), egui::vec2(logo, logo))));
             }
             if compact {
-                ui.add(
-                    egui::Label::new(
-                        rt("Proton Drive").strong().size(14.0),
-                    )
-                    .truncate(),
-                );
+                ui.add(egui::Label::new(rt("Proton Drive").strong().size(14.0)).truncate());
             } else {
                 ui.vertical(|ui| {
+                    ui.add(egui::Label::new(rt("Proton Drive").strong().size(14.5)).truncate());
                     ui.add(
-                        egui::Label::new(
-                            rt("Proton Drive").strong().size(14.5),
-                        )
-                        .truncate(),
-                    );
-                    ui.add(
-                        egui::Label::new(
-                            rt("Linux · Community edition")
-                                .size(10.5)
-                                .weak(),
-                        )
-                        .truncate(),
+                        egui::Label::new(rt("Linux · Community edition").size(10.5).weak())
+                            .truncate(),
                     );
                 });
             }
@@ -2050,23 +2042,19 @@ impl App {
                             );
                             ui.add(
                                 egui::Label::new(
-                                    rt(health::short_label(self.status_key()))
-                                        .size(13.0),
+                                    rt(health::short_label(self.status_key())).size(13.0),
                                 )
                                 .truncate(),
                             );
                         });
                         ui.add_space(2.0);
-                        let when = self.ctx.health
+                        let when = self
+                            .ctx
+                            .health
                             .ts_dt()
-                            .map(|dt| {
-                                format!("Updated {}", util::rel_time(Some(dt)))
-                            })
+                            .map(|dt| format!("Updated {}", util::rel_time(Some(dt))))
                             .unwrap_or_else(|| "Community edition".to_string());
-                        ui.add(
-                            egui::Label::new(rt(when).size(11.5).weak())
-                                .truncate(),
-                        );
+                        ui.add(egui::Label::new(rt(when).size(11.5).weak()).truncate());
                     });
                 let status_resp = ui
                     .interact(
@@ -2076,11 +2064,7 @@ impl App {
                     )
                     .on_hover_text("View sync activity");
                 status_resp.widget_info(|| {
-                    egui::WidgetInfo::labeled(
-                        egui::Role::Button,
-                        ui.is_enabled(),
-                        "Sync status",
-                    )
+                    egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), "Sync status")
                 });
                 if status_resp.hovered() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -2122,7 +2106,9 @@ impl App {
     /// identity at the very bottom; the pages themselves live as rows in the
     /// nav list above.
     fn account_row(&mut self, ui: &mut egui::Ui) {
-        let email = self.ctx.identity
+        let email = self
+            .ctx
+            .identity
             .as_ref()
             .and_then(|i| i.email.clone())
             .or_else(|| self.last_email.clone());
@@ -2198,8 +2184,11 @@ impl App {
         widgets::avatar(ui, c, 15.0, &ch);
         // Presence dot: the live status colour with a ring.
         let dot = c + egui::vec2(10.0, 10.0);
-        ui.painter()
-            .circle_filled(dot, 4.5, theme::status_color(self.status_key(), ui.visuals()));
+        ui.painter().circle_filled(
+            dot,
+            4.5,
+            theme::status_color(self.status_key(), ui.visuals()),
+        );
         ui.painter()
             .circle_stroke(dot, 4.5, egui::Stroke::new(1.5, ui.visuals().panel_fill));
         ui.painter().text(
@@ -2243,9 +2232,7 @@ impl App {
                     ui.vertical(|ui| {
                         ui.add(
                             egui::Label::new(
-                                rt(email.as_deref().unwrap_or(label))
-                                    .strong()
-                                    .size(13.0),
+                                rt(email.as_deref().unwrap_or(label)).strong().size(13.0),
                             )
                             .truncate(),
                         );
@@ -2259,10 +2246,8 @@ impl App {
                                 theme::status_color(self.status_key(), ui.visuals()),
                             );
                             ui.add(
-                                egui::Label::new(
-                                    rt(self.side_label()).size(11.5).weak(),
-                                )
-                                .truncate(),
+                                egui::Label::new(rt(self.side_label()).size(11.5).weak())
+                                    .truncate(),
                             );
                         });
                     });
@@ -2271,18 +2256,12 @@ impl App {
                 ui.separator();
                 ui.add_space(6.0);
                 if signed_in {
-                    if account_action(
-                        ui,
-                        crate::i18n::tr("Sign out", "Log keluar"),
-                        true,
-                    ) {
+                    if account_action(ui, crate::i18n::tr("Sign out", "Log keluar"), true) {
                         self.dialog = Some(Dialog::ConfirmLogout);
                         ui.close();
                     }
-                } else if widgets::primary_button_full(
-                    ui,
-                    crate::i18n::tr("Sign in", "Log masuk"),
-                ) {
+                } else if widgets::primary_button_full(ui, crate::i18n::tr("Sign in", "Log masuk"))
+                {
                     self.action_login();
                     ui.close();
                 }
@@ -2337,11 +2316,7 @@ impl App {
                         toasts: &mut self.toasts,
                         now,
                     };
-                    activity::draw(
-                        &mut view,
-                        ui,
-                        crate::i18n::tr("Activity", "Aktiviti"),
-                    );
+                    activity::draw(&mut view, ui, crate::i18n::tr("Activity", "Aktiviti"));
                 }
                 Page::Settings => {
                     let mut actions = Vec::new();
@@ -2495,186 +2470,158 @@ impl App {
             "Set up Proton Drive",
             "Sediakan Proton Drive",
         ))
-            .id(egui::Id::unique("onboarding"))
-            .collapsible(false)
-            .resizable(false)
-            .order(egui::Order::Foreground)
-            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                ui.set_max_width(430.0);
-                match step {
-                    0 => {
-                        ui.heading(crate::i18n::tr(
-                            "Sync your Drive with this computer",
-                            "Segerakkan Drive anda dengan komputer ini",
-                        ));
-                        ui.add_space(6.0);
-                        ui.label(crate::i18n::tr(
-                            "Proton Drive keeps a local folder and your cloud files in \
+        .id(egui::Id::unique("onboarding"))
+        .collapsible(false)
+        .resizable(false)
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .show(ctx, |ui| {
+            ui.set_max_width(430.0);
+            match step {
+                0 => {
+                    ui.heading(crate::i18n::tr(
+                        "Sync your Drive with this computer",
+                        "Segerakkan Drive anda dengan komputer ini",
+                    ));
+                    ui.add_space(6.0);
+                    ui.label(crate::i18n::tr(
+                        "Proton Drive keeps a local folder and your cloud files in \
                              step. Sign in with your Proton account, choose where the \
                              folder should live, and the app handles the rest.",
-                            "Proton Drive memastikan folder tempatan dan fail awan anda \
+                        "Proton Drive memastikan folder tempatan dan fail awan anda \
                              sentiasa seiring. Log masuk dengan akaun Proton, pilih \
                              lokasi folder, dan aplikasi ini menguruskan selebihnya.",
-                        ));
-                        ui.add_space(10.0);
-                        ui.label(
-                            rt(crate::i18n::tr(
-                                "Your password goes to Proton's official CLI, never to \
+                    ));
+                    ui.add_space(10.0);
+                    ui.label(
+                        rt(crate::i18n::tr(
+                            "Your password goes to Proton's official CLI, never to \
                                  this app.",
-                                "Kata laluan anda hanya diberikan kepada CLI rasmi \
+                            "Kata laluan anda hanya diberikan kepada CLI rasmi \
                                  Proton, bukan kepada aplikasi ini.",
-                            ))
-                            .size(11.5)
-                            .weak(),
-                        );
-                        ui.add_space(14.0);
-                        ui.horizontal(|ui| {
-                            if widgets::primary_button(
-                                ui,
-                                crate::i18n::tr("Get started", "Mula"),
-                            ) {
-                                next = Some(1);
-                            }
-                            if ui
-                                .tbutton(crate::i18n::tr("Skip setup", "Langkau persediaan"))
-                                .clicked()
-                            {
-                                finish = true;
-                            }
-                        });
-                        ui.add_space(10.0);
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                rt(crate::i18n::tr(
-                                    "Language:",
-                                    "Bahasa:",
-                                ))
+                        ))
+                        .size(11.5)
+                        .weak(),
+                    );
+                    ui.add_space(14.0);
+                    ui.horizontal(|ui| {
+                        if widgets::primary_button(ui, crate::i18n::tr("Get started", "Mula")) {
+                            next = Some(1);
+                        }
+                        if ui
+                            .tbutton(crate::i18n::tr("Skip setup", "Langkau persediaan"))
+                            .clicked()
+                        {
+                            finish = true;
+                        }
+                    });
+                    ui.add_space(10.0);
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            rt(crate::i18n::tr("Language:", "Bahasa:"))
                                 .size(11.5)
                                 .weak(),
-                            );
-                            for lang in [
-                                crate::i18n::Language::English,
-                                crate::i18n::Language::Malay,
-                            ] {
-                                if ui
-                                    .tselectable_label(
-                                        crate::i18n::current() == lang,
-                                        lang.label(),
-                                    )
-                                    .clicked()
-                                {
-                                    crate::i18n::set(lang);
-                                    self.ctx.prefs.set("language", lang.code());
-                                    ui.ctx().request_repaint();
-                                }
+                        );
+                        for lang in [crate::i18n::Language::English, crate::i18n::Language::Malay] {
+                            if ui
+                                .tselectable_label(crate::i18n::current() == lang, lang.label())
+                                .clicked()
+                            {
+                                crate::i18n::set(lang);
+                                self.ctx.prefs.set("language", lang.code());
+                                ui.ctx().request_repaint();
                             }
-                        });
-                    }
-                    1 => {
-                        ui.heading(crate::i18n::tr("Sign in", "Log masuk"));
-                        ui.add_space(6.0);
-                        if self.logged_in() {
-                            let who = self.ctx.identity.as_ref()
-                                .and_then(|i| i.email.as_deref())
-                                .or(self.last_email.as_deref())
-                                .unwrap_or(crate::i18n::tr(
-                                    "your Proton account",
-                                    "akaun Proton anda",
-                                ));
-                            ui.label(
-                                crate::i18n::tr(
-                                    "Signed in as {who}.",
-                                    "Log masuk sebagai {who}.",
-                                )
+                        }
+                    });
+                }
+                1 => {
+                    ui.heading(crate::i18n::tr("Sign in", "Log masuk"));
+                    ui.add_space(6.0);
+                    if self.logged_in() {
+                        let who = self
+                            .ctx
+                            .identity
+                            .as_ref()
+                            .and_then(|i| i.email.as_deref())
+                            .or(self.last_email.as_deref())
+                            .unwrap_or(crate::i18n::tr("your Proton account", "akaun Proton anda"));
+                        ui.label(
+                            crate::i18n::tr("Signed in as {who}.", "Log masuk sebagai {who}.")
                                 .replace("{who}", who),
-                            );
-                        } else {
-                            ui.label(crate::i18n::tr(
-                                "Sign in with your Proton account. The CLI opens the \
+                        );
+                    } else {
+                        ui.label(crate::i18n::tr(
+                            "Sign in with your Proton account. The CLI opens the \
                                  browser sign-in; this app never sees your password.",
-                                "Log masuk dengan akaun Proton anda. CLI membuka log \
+                            "Log masuk dengan akaun Proton anda. CLI membuka log \
                                  masuk pelayar; aplikasi ini tidak melihat kata laluan \
                                  anda.",
-                            ));
-                            ui.add_space(12.0);
-                            ui.horizontal(|ui| {
-                                if widgets::primary_button(
-                                    ui,
-                                    crate::i18n::tr("Sign in", "Log masuk"),
-                                ) {
-                                    self.action_login();
-                                    next = Some(2);
-                                }
-                                if ui
-                                    .tbutton(crate::i18n::tr(
-                                        "I'm already signed in",
-                                        "Saya sudah log masuk",
-                                    ))
-                                    .clicked()
-                                {
-                                    next = Some(2);
-                                }
-                            });
-                        }
-                        ui.add_space(10.0);
-                        if ui.tbutton(crate::i18n::tr("Back", "Kembali")).clicked() {
-                            next = Some(0);
-                        }
-                    }
-                    _ => {
-                        ui.heading(crate::i18n::tr(
-                            "Choose your sync folder",
-                            "Pilih folder segerak anda",
                         ));
-                        ui.add_space(6.0);
-                        ui.label(crate::i18n::tr(
-                            "Files will sync to:",
-                            "Fail akan disegerakkan ke:",
-                        ));
-                        ui.add(
-                            egui::Label::new(
-                                rt(&local).monospace().strong(),
-                            )
-                            .wrap(),
-                        );
-                        ui.add_space(8.0);
-                        ui.label(
-                            rt(crate::i18n::tr(
-                                "Change it now, or later in Settings. The folder must \
-                                 be on a local disk, not a network mount.",
-                                "Tukar sekarang atau kemudian dalam Tetapan. Folder \
-                                 mestilah pada cakera tempatan, bukan mount rangkaian.",
-                            ))
-                            .size(11.5)
-                            .weak(),
-                        );
-                        ui.add_space(14.0);
+                        ui.add_space(12.0);
                         ui.horizontal(|ui| {
-                            if widgets::primary_button(
-                                ui,
-                                crate::i18n::tr("Finish", "Selesai"),
-                            ) {
-                                finish = true;
+                            if widgets::primary_button(ui, crate::i18n::tr("Sign in", "Log masuk"))
+                            {
+                                self.action_login();
+                                next = Some(2);
                             }
                             if ui
                                 .tbutton(crate::i18n::tr(
-                                    "Choose folder...",
-                                    "Pilih folder...",
+                                    "I'm already signed in",
+                                    "Saya sudah log masuk",
                                 ))
                                 .clicked()
                             {
-                                self.page = Page::Settings;
-                                self.settings_tab = 0;
-                                finish = true;
-                            }
-                            if ui.tbutton("Back").clicked() {
-                                next = Some(1);
+                                next = Some(2);
                             }
                         });
                     }
+                    ui.add_space(10.0);
+                    if ui.tbutton(crate::i18n::tr("Back", "Kembali")).clicked() {
+                        next = Some(0);
+                    }
                 }
-            });
+                _ => {
+                    ui.heading(crate::i18n::tr(
+                        "Choose your sync folder",
+                        "Pilih folder segerak anda",
+                    ));
+                    ui.add_space(6.0);
+                    ui.label(crate::i18n::tr(
+                        "Files will sync to:",
+                        "Fail akan disegerakkan ke:",
+                    ));
+                    ui.add(egui::Label::new(rt(&local).monospace().strong()).wrap());
+                    ui.add_space(8.0);
+                    ui.label(
+                        rt(crate::i18n::tr(
+                            "Change it now, or later in Settings. The folder must \
+                                 be on a local disk, not a network mount.",
+                            "Tukar sekarang atau kemudian dalam Tetapan. Folder \
+                                 mestilah pada cakera tempatan, bukan mount rangkaian.",
+                        ))
+                        .size(11.5)
+                        .weak(),
+                    );
+                    ui.add_space(14.0);
+                    ui.horizontal(|ui| {
+                        if widgets::primary_button(ui, crate::i18n::tr("Finish", "Selesai")) {
+                            finish = true;
+                        }
+                        if ui
+                            .tbutton(crate::i18n::tr("Choose folder...", "Pilih folder..."))
+                            .clicked()
+                        {
+                            self.page = Page::Settings;
+                            self.settings_tab = 0;
+                            finish = true;
+                        }
+                        if ui.tbutton("Back").clicked() {
+                            next = Some(1);
+                        }
+                    });
+                }
+            }
+        });
         if finish {
             self.finish_onboarding();
         } else if let Some(step) = next {
@@ -2689,47 +2636,50 @@ impl App {
             return;
         };
         let mut close = false;
-        egui::Window::new(crate::i18n::tr("Finish the update", "Selesaikan kemas kini"))
-            .id(egui::Id::unique("update-manual"))
-            .collapsible(false)
-            .resizable(false)
-            .order(egui::Order::Foreground)
-            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                ui.set_max_width(560.0);
-                ui.label(
-                    rt(format!(
-                        "The update was downloaded and verified, but it could not be \
+        egui::Window::new(crate::i18n::tr(
+            "Finish the update",
+            "Selesaikan kemas kini",
+        ))
+        .id(egui::Id::unique("update-manual"))
+        .collapsible(false)
+        .resizable(false)
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .show(ctx, |ui| {
+            ui.set_max_width(560.0);
+            ui.label(
+                rt(format!(
+                    "The update was downloaded and verified, but it could not be \
                          installed automatically: {}.",
-                        manual.reason
-                    ))
-                    .size(12.5),
-                );
-                ui.add_space(6.0);
-                ui.label(
-                    rt(crate::i18n::tr(
-                        "Open a terminal, run this command, then reopen Proton Drive:",
-                        "Buka terminal, jalankan perintah ini, kemudian buka semula \
+                    manual.reason
+                ))
+                .size(12.5),
+            );
+            ui.add_space(6.0);
+            ui.label(
+                rt(crate::i18n::tr(
+                    "Open a terminal, run this command, then reopen Proton Drive:",
+                    "Buka terminal, jalankan perintah ini, kemudian buka semula \
                          Proton Drive:",
-                    ))
-                    .size(12.0),
-                );
-                let mut command = manual.command.clone();
-                ui.add(
-                    egui::TextEdit::singleline(&mut command)
-                        .font(egui::TextStyle::Monospace)
-                        .desired_width(f32::INFINITY),
-                );
-                ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    if ui.tbutton("Copy command").clicked() {
-                        ui.ctx().copy_text(manual.command.clone());
-                    }
-                    if ui.tbutton("Close").clicked() {
-                        close = true;
-                    }
-                });
+                ))
+                .size(12.0),
+            );
+            let mut command = manual.command.clone();
+            ui.add(
+                egui::TextEdit::singleline(&mut command)
+                    .font(egui::TextStyle::Monospace)
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui.tbutton("Copy command").clicked() {
+                    ui.ctx().copy_text(manual.command.clone());
+                }
+                if ui.tbutton("Close").clicked() {
+                    close = true;
+                }
             });
+        });
         if close {
             self.upd.manual = None;
         }
@@ -2754,11 +2704,7 @@ impl App {
             ui.set_max_width(420.0);
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(
-                    rt(self.upd.label.clone())
-                        .strong()
-                        .size(14.0),
-                );
+                ui.label(rt(self.upd.label.clone()).strong().size(14.0));
             });
             ui.add_space(6.0);
             ui.label(
@@ -2809,11 +2755,7 @@ impl App {
                 // DRAG without FOCUSABLE.
                 let resp = ui.allocate_rect(screen, egui::Sense::CLICK | egui::Sense::DRAG);
                 resp.widget_info(|| {
-                    egui::WidgetInfo::labeled(
-                        egui::Role::GenericContainer,
-                        false,
-                        "Dialog open",
-                    )
+                    egui::WidgetInfo::labeled(egui::Role::GenericContainer, false, "Dialog open")
                 });
                 ui.painter()
                     .rect_filled(screen, 0, egui::Color32::from_black_alpha(50));
@@ -2847,11 +2789,7 @@ impl App {
                     .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                     .open(&mut open)
                     .show(ctx, |ui| {
-                        ui.label(
-                            rt("Anywhere")
-                                .strong()
-                                .size(12.5),
-                        );
+                        ui.label(rt("Anywhere").strong().size(12.5));
                         ui.add_space(4.0);
                         shortcut_grid(
                             ui,
@@ -2863,11 +2801,7 @@ impl App {
                             ],
                         );
                         ui.add_space(12.0);
-                        ui.label(
-                            rt("In My Files")
-                                .strong()
-                                .size(12.5),
-                        );
+                        ui.label(rt("In My Files").strong().size(12.5));
                         ui.add_space(4.0);
                         shortcut_grid(
                             ui,
@@ -2901,11 +2835,9 @@ impl App {
                         if settings::root_change_pending(&self.ctx.conf, &self.draft) {
                             ui.add_space(6.0);
                             ui.label(
-                                rt(
-                                    "The sync folder or remote root changed. Saving archives \
+                                rt("The sync folder or remote root changed. Saving archives \
                                      the current sync history and clears cached cloud rows \
-                                     before the next sync.",
-                                )
+                                     before the next sync.")
                                 .size(12.5)
                                 .weak(),
                             );
@@ -2982,9 +2914,7 @@ impl App {
                     .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                     .open(&mut open)
                     .show(ctx, |ui| {
-                        ui.label(
-                            rt(widgets::elide(&cwd.to_string_lossy(), 70)).weak(),
-                        );
+                        ui.label(rt(widgets::elide(&cwd.to_string_lossy(), 70)).weak());
                         ui.add_space(6.0);
                         egui::ScrollArea::vertical()
                             .max_height(340.0)
@@ -3458,11 +3388,15 @@ impl App {
                     local_digest,
                     cloud_digest,
                     created_at: proton_core::delete_approval::now_secs(),
-                    local_root: self.ctx.conf
+                    local_root: self
+                        .ctx
+                        .conf
                         .get("PROTON_SYNC_LOCAL")
                         .cloned()
                         .unwrap_or_default(),
-                    remote_root: self.ctx.conf
+                    remote_root: self
+                        .ctx
+                        .conf
                         .get("PROTON_SYNC_REMOTE")
                         .cloned()
                         .unwrap_or_default(),
@@ -3483,7 +3417,7 @@ impl App {
                 self.dialog = None;
                 let mut view = self.photo_view();
                 photos::delete(&mut view, uids);
-                    self.finish_photo_login();
+                self.finish_photo_login();
             }
             DlgAct::PhotoBaselineReset => {
                 self.dialog = None;
@@ -3543,8 +3477,10 @@ impl eframe::App for App {
     /// `run_logic`) - so the sync poller keeps flowing to the tray even when
     /// the window is closed to the background.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.journal_open
-            .store(matches!(self.page, Page::Home | Page::Activity) && !self.hidden, Ordering::Relaxed);
+        self.journal_open.store(
+            matches!(self.page, Page::Home | Page::Activity) && !self.hidden,
+            Ordering::Relaxed,
+        );
         self.drain(ctx);
         self.drain_theme(ctx);
 
@@ -3654,7 +3590,11 @@ impl eframe::App for App {
             if pref == prefs::Theme::System {
                 self.system_theme = system_theme::detect();
             }
-            theme::apply(ctx, self.ctx.prefs.color_source(), self.ctx.prefs.motion_enabled());
+            theme::apply(
+                ctx,
+                self.ctx.prefs.color_source(),
+                self.ctx.prefs.motion_enabled(),
+            );
             theme::force(ctx, &self.resolved_theme());
             self.style_dirty = false;
         }

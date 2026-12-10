@@ -139,7 +139,12 @@ impl Prefs {
         // unchanged keeps the same physical window when the zoom changes;
         // storing raw egui points would shrink the window on every restart at
         // a larger scale.
-        let scale = UiScale::from_str(values.get("ui_scale").map(String::as_str).unwrap_or("default"));
+        let scale = UiScale::from_str(
+            values
+                .get("ui_scale")
+                .map(String::as_str)
+                .unwrap_or("default"),
+        );
         let factor = scale.factor();
         let min_w = (720.0 * factor).round() as u32;
         let min_h = (400.0 * factor).round() as u32;
@@ -181,7 +186,12 @@ impl Prefs {
     }
 
     pub fn theme(&self) -> Theme {
-        Theme::from_str(self.values.get("theme").map(String::as_str).unwrap_or("system"))
+        Theme::from_str(
+            self.values
+                .get("theme")
+                .map(String::as_str)
+                .unwrap_or("system"),
+        )
     }
     /// Unset means Proton: an upgrade keeps the app's existing look.
     pub fn color_source(&self) -> ColorSource {
@@ -193,7 +203,12 @@ impl Prefs {
         )
     }
     pub fn ui_scale(&self) -> UiScale {
-        UiScale::from_str(self.values.get("ui_scale").map(String::as_str).unwrap_or("default"))
+        UiScale::from_str(
+            self.values
+                .get("ui_scale")
+                .map(String::as_str)
+                .unwrap_or("default"),
+        )
     }
     pub fn start_in_tray(&self) -> bool {
         self.bool_of("start_in_tray", false)
@@ -206,7 +221,10 @@ impl Prefs {
     }
     pub fn language(&self) -> crate::i18n::Language {
         crate::i18n::Language::from_str(
-            self.values.get("language").map(String::as_str).unwrap_or("en"),
+            self.values
+                .get("language")
+                .map(String::as_str)
+                .unwrap_or("en"),
         )
     }
 
@@ -242,7 +260,10 @@ impl Prefs {
         // Raw size, like Qt - restoring applies the floor.
         self.window_w = w.max(1);
         self.window_h = h.max(1);
-        self.set("window_size", format!("{}x{}", self.window_w, self.window_h));
+        self.set(
+            "window_size",
+            format!("{}x{}", self.window_w, self.window_h),
+        );
     }
 
     pub fn save(&self) {
@@ -255,10 +276,7 @@ impl Prefs {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(
-                &self.file,
-                std::fs::Permissions::from_mode(0o600),
-            );
+            let _ = std::fs::set_permissions(&self.file, std::fs::Permissions::from_mode(0o600));
         }
     }
 }
@@ -388,5 +406,4 @@ mod tests {
         assert_eq!(Prefs::load(&p).nav_width, 200.0);
         std::fs::remove_file(&p).ok();
     }
-
 }

@@ -32,14 +32,16 @@ pub fn path() -> PathBuf {
 }
 
 pub fn start() {
-    std::thread::spawn(|| loop {
-        let delay = match fetch() {
-            // The web refreshes storage on every visit; ten minutes keeps the
-            // Home card close enough without polling the account endpoint.
-            Some(quota) if write(&quota).is_ok() => Duration::from_secs(600),
-            _ => Duration::from_secs(300),
-        };
-        std::thread::sleep(delay);
+    std::thread::spawn(|| {
+        loop {
+            let delay = match fetch() {
+                // The web refreshes storage on every visit; ten minutes keeps the
+                // Home card close enough without polling the account endpoint.
+                Some(quota) if write(&quota).is_ok() => Duration::from_secs(600),
+                _ => Duration::from_secs(300),
+            };
+            std::thread::sleep(delay);
+        }
     });
 }
 
@@ -184,8 +186,7 @@ mod tests {
 
     #[test]
     fn falls_back_to_total_used_when_drive_is_missing() {
-        let value: Value =
-            serde_json::from_str(r#"{"UsedSpace":10,"MaxSpace":100}"#).unwrap();
+        let value: Value = serde_json::from_str(r#"{"UsedSpace":10,"MaxSpace":100}"#).unwrap();
         let quota = parse(&value).unwrap();
         assert_eq!(quota.drive_used, 10);
     }

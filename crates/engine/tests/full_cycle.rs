@@ -201,7 +201,10 @@ fn full_cycle_uploads_downloads_and_propagates_both_deletes() {
     fs::create_dir_all(remote.join("Docs")).unwrap();
     fs::write(remote.join("Docs/remote.txt"), b"from cloud").unwrap();
     cycle(&conf, &state, &remote, false);
-    assert_eq!(fs::read(local.join("Docs/remote.txt")).unwrap(), b"from cloud");
+    assert_eq!(
+        fs::read(local.join("Docs/remote.txt")).unwrap(),
+        b"from cloud"
+    );
     wait_for_state(&state);
 
     fs::remove_file(remote.join("Docs/remote.txt")).unwrap();
@@ -219,7 +222,10 @@ fn full_cycle_uploads_downloads_and_propagates_both_deletes() {
     assert!(remote.join("keep.txt").is_file());
     fs::remove_file(local.join("local.txt")).unwrap();
     cycle(&conf, &state, &remote, false);
-    assert!(!remote.join("local.txt").exists(), "local delete must trash the cloud copy");
+    assert!(
+        !remote.join("local.txt").exists(),
+        "local delete must trash the cloud copy"
+    );
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -330,7 +336,9 @@ fn sixty_cycles_keep_both_sides_and_state_converged() {
     assert!(
         !l.keys().any(|n| n.contains("conflict")),
         "a soak cycle created a conflict: {:?}",
-        l.keys().filter(|n| n.contains("conflict")).collect::<Vec<_>>()
+        l.keys()
+            .filter(|n| n.contains("conflict"))
+            .collect::<Vec<_>>()
     );
     let _ = fs::remove_dir_all(&dir);
 }

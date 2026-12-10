@@ -47,7 +47,7 @@ pub fn uses_supervisor() -> bool {
         if let Ok(v) = std::env::var("PROTON_SYNC_SUPERVISOR") {
             match v.as_str() {
                 "1" | "true" => return false, // forced fallback: no systemd
-                "0" | "false" => return true,  // forced systemd
+                "0" | "false" => return true, // forced systemd
                 _ => {}
             }
         }
@@ -99,7 +99,10 @@ fn write_supervisor_pid(pid: u32) {
 }
 
 fn kill_pid(pid: u32) {
-    let _ = Command::new("kill").arg("-TERM").arg(pid.to_string()).status();
+    let _ = Command::new("kill")
+        .arg("-TERM")
+        .arg(pid.to_string())
+        .status();
     let deadline = Instant::now() + Duration::from_secs(3);
     while Instant::now() < deadline {
         if !Path::new(&format!("/proc/{pid}")).exists() {
@@ -107,7 +110,10 @@ fn kill_pid(pid: u32) {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    let _ = Command::new("kill").arg("-KILL").arg(pid.to_string()).status();
+    let _ = Command::new("kill")
+        .arg("-KILL")
+        .arg(pid.to_string())
+        .status();
 }
 
 fn engine_command() -> Option<(PathBuf, Vec<&'static str>, Option<PathBuf>)> {
@@ -461,7 +467,9 @@ fn quote_for_unit(v: &str) -> String {
 /// to the build we are actually running, else the newest Drive AppImage beside
 /// the old one.
 fn is_executable_file(path: &Path) -> bool {
-    let Ok(meta) = path.metadata() else { return false };
+    let Ok(meta) = path.metadata() else {
+        return false;
+    };
     if !meta.is_file() {
         return false;
     }
@@ -498,7 +506,10 @@ fn unit_appimage(recorded: Option<&Path>) -> Option<std::path::PathBuf> {
             .and_then(|m| m.modified())
             .unwrap_or(std::time::UNIX_EPOCH);
         let ours = name.contains(&want);
-        if best.as_ref().is_none_or(|(b, t, _)| (ours, mtime) > (*b, *t)) {
+        if best
+            .as_ref()
+            .is_none_or(|(b, t, _)| (ours, mtime) > (*b, *t))
+        {
             best = Some((ours, mtime, entry.path()));
         }
     }
@@ -524,8 +535,9 @@ pub fn ensure_service_unit(appimage: Option<&Path>, smoke: bool) -> String {
     };
     // Qt ran Path.resolve() - the symlink ~/.local/bin/proton-drive stays
     // valid either way, but the canonical path is what the unit records.
-    let exe =
-        std::fs::canonicalize(&exe).map(|p| p.to_string_lossy().into_owned()).unwrap_or(exe);
+    let exe = std::fs::canonicalize(&exe)
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or(exe);
     let paths = crate::paths::resolve();
     let conf = paths.conf_file.to_string_lossy().into_owned();
     let state_base = paths
@@ -649,7 +661,16 @@ pub fn journal_lines(n: usize) -> Vec<String> {
     let n_arg = n.to_string();
     match exec::run(
         &exe,
-        &["--user", "-u", JOURNAL_UNIT, "--no-pager", "-n", &n_arg, "-o", "short-iso-precise"],
+        &[
+            "--user",
+            "-u",
+            JOURNAL_UNIT,
+            "--no-pager",
+            "-n",
+            &n_arg,
+            "-o",
+            "short-iso-precise",
+        ],
         Duration::from_secs(10),
     ) {
         Ok(o) if o.ok() => o.stdout.lines().map(str::to_string).collect(),
@@ -676,7 +697,9 @@ pub fn folder_stats(local: &str) -> (u64, u64) {
             // The engine scanner deliberately ignores symlinks; the GUI's
             // counter must use the same rule so it never walks outside the
             // sync root (or stalls on a symlink loop).
-            let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
+            let Ok(meta) = std::fs::symlink_metadata(&path) else {
+                continue;
+            };
             let kind = meta.file_type();
             if kind.is_symlink() {
                 continue;
@@ -772,8 +795,7 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&current, std::fs::Permissions::from_mode(0o755))
-                .unwrap();
+            std::fs::set_permissions(&current, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
         // Unrelated or non-executable AppImages are never picked up.
         std::fs::write(dir.join("ZapFast-0.21.0-x86_64.AppImage"), b"x").unwrap();

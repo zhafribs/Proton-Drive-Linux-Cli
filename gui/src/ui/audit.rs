@@ -3,10 +3,10 @@
 //! travel through egui's real focus system, and the wgpu renderer produces the
 //! screenshot matrix committed under `docs/audit/m8/`.
 
+use super::settings;
 use super::{App, AppCtx, Dialog, InputIntent, Page, UpdateUi};
 use crate::health::Health;
 use crate::journal::{ChangeKind, ChangeRow};
-use super::settings;
 use crate::{cli, paths::Paths, prefs};
 use eframe::egui;
 use egui_kittest::Harness;
@@ -96,69 +96,69 @@ fn fixture(page: Page) -> App {
         opened: true,
         fetched: std::collections::HashMap::from([(String::new(), 0.0)]),
         entries: vec![
-        cli::RemoteEntry {
-            name: "Documents".into(),
-            rel: "Documents".into(),
-            uid: "d1".into(),
-            dir: true,
-            size: 0,
-            mtime: String::new(),
-            doc: false,
-        },
-        cli::RemoteEntry {
-            name: "Photos".into(),
-            rel: "Photos".into(),
-            uid: "d2".into(),
-            dir: true,
-            size: 0,
-            mtime: String::new(),
-            doc: false,
-        },
-        cli::RemoteEntry {
-            name: "report.pdf".into(),
-            rel: "report.pdf".into(),
-            uid: "f1".into(),
-            dir: false,
-            size: 2_400_000,
-            mtime: "2026-11-10 12:30".into(),
-            doc: false,
-        },
-        cli::RemoteEntry {
-            name: "notes.md".into(),
-            rel: "notes.md".into(),
-            uid: "f2".into(),
-            dir: false,
-            size: 8_192,
-            mtime: "2026-11-11 09:05".into(),
-            doc: false,
-        },
-        cli::RemoteEntry {
-            name: "photo.jpg".into(),
-            rel: "photo.jpg".into(),
-            uid: "f3".into(),
-            dir: false,
-            size: 1_200_000,
-            mtime: "2026-11-11 10:12".into(),
-            doc: false,
-        },
-        cli::RemoteEntry {
-            name: "clip.mp4".into(),
-            rel: "clip.mp4".into(),
-            uid: "f4".into(),
-            dir: false,
-            size: 18_000_000,
-            mtime: "2026-11-11 10:15".into(),
-            doc: false,
-        },
-        cli::RemoteEntry {
-            name: "backup.zip".into(),
-            rel: "backup.zip".into(),
-            uid: "f5".into(),
-            dir: false,
-            size: 4_500_000,
-            mtime: "2026-11-11 10:20".into(),
-            doc: false,
-        },
+            cli::RemoteEntry {
+                name: "Documents".into(),
+                rel: "Documents".into(),
+                uid: "d1".into(),
+                dir: true,
+                size: 0,
+                mtime: String::new(),
+                doc: false,
+            },
+            cli::RemoteEntry {
+                name: "Photos".into(),
+                rel: "Photos".into(),
+                uid: "d2".into(),
+                dir: true,
+                size: 0,
+                mtime: String::new(),
+                doc: false,
+            },
+            cli::RemoteEntry {
+                name: "report.pdf".into(),
+                rel: "report.pdf".into(),
+                uid: "f1".into(),
+                dir: false,
+                size: 2_400_000,
+                mtime: "2026-11-10 12:30".into(),
+                doc: false,
+            },
+            cli::RemoteEntry {
+                name: "notes.md".into(),
+                rel: "notes.md".into(),
+                uid: "f2".into(),
+                dir: false,
+                size: 8_192,
+                mtime: "2026-11-11 09:05".into(),
+                doc: false,
+            },
+            cli::RemoteEntry {
+                name: "photo.jpg".into(),
+                rel: "photo.jpg".into(),
+                uid: "f3".into(),
+                dir: false,
+                size: 1_200_000,
+                mtime: "2026-11-11 10:12".into(),
+                doc: false,
+            },
+            cli::RemoteEntry {
+                name: "clip.mp4".into(),
+                rel: "clip.mp4".into(),
+                uid: "f4".into(),
+                dir: false,
+                size: 18_000_000,
+                mtime: "2026-11-11 10:15".into(),
+                doc: false,
+            },
+            cli::RemoteEntry {
+                name: "backup.zip".into(),
+                rel: "backup.zip".into(),
+                uid: "f5".into(),
+                dir: false,
+                size: 4_500_000,
+                mtime: "2026-11-11 10:20".into(),
+                doc: false,
+            },
         ],
         ..Default::default()
     };
@@ -301,7 +301,6 @@ fn every_page_renders_at_the_minimum_window() {
     }
 }
 
-
 #[test]
 fn keyboard_only_reaches_settings_and_activates_it() {
     let mut harness = harness(Page::Home, egui::vec2(1024.0, 720.0), 1.0);
@@ -357,10 +356,15 @@ fn capture(page: Page, physical: egui::Vec2, scale: f32) {
     }
     harness.check_accessibility();
     let image = harness.render().expect("wgpu screenshot");
-    assert_eq!((image.width(), image.height()), (physical.x as u32, physical.y as u32));
-    let colors: std::collections::HashSet<[u8; 4]> =
-        image.pixels().map(|p| p.0).collect();
-    assert!(colors.len() > 8, "{page:?} at {scale}x rendered a blank surface");
+    assert_eq!(
+        (image.width(), image.height()),
+        (physical.x as u32, physical.y as u32)
+    );
+    let colors: std::collections::HashSet<[u8; 4]> = image.pixels().map(|p| p.0).collect();
+    assert!(
+        colors.len() > 8,
+        "{page:?} at {scale}x rendered a blank surface"
+    );
     if let Ok(dir) = std::env::var("PROTON_UI_SCREENSHOTS") {
         let name = format!(
             "{}-{}-{}x{}.png",
@@ -572,8 +576,7 @@ fn photo_attention_card_offers_actions() {
         let app = harness.state_mut();
         app.photos.attention = 1;
         app.photos.sync_error =
-            "Photo timeline looks incomplete (67 readable, 349 known). Nothing was deleted."
-                .into();
+            "Photo timeline looks incomplete (67 readable, 349 known). Nothing was deleted.".into();
         app.photos.last_sync_ts = Some(chrono::Utc::now().into());
         harness.run();
     }

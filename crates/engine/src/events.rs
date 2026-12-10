@@ -71,9 +71,7 @@ pub fn start(
     if !cli::cfg_flag("PROTON_SYNC_PUSH", true) {
         return None;
     }
-    let info = cli
-        .run_json(&["fs", "info", &remote_root], true)
-        .ok()?;
+    let info = cli.run_json(&["fs", "info", &remote_root], true).ok()?;
     let root_uid = info.get("uid")?.as_str()?.to_string();
     let volume = info
         .get("treeEventScopeId")
@@ -93,13 +91,7 @@ pub fn start(
         let volume = volume.clone();
         std::thread::spawn(move || {
             run(
-                session,
-                volume,
-                cursor,
-                pending,
-                wake,
-                wake_event,
-                wake_mutex,
+                session, volume, cursor, pending, wake, wake_event, wake_mutex,
             );
         });
     }
@@ -191,8 +183,7 @@ fn run(
         match result {
             Ok(response) => match response.into_body().read_to_string() {
                 Ok(body) => {
-                    let value: serde_json::Value =
-                        serde_json::from_str(&body).unwrap_or_default();
+                    let value: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
                     let events = value
                         .get("Events")
                         .and_then(|v| v.as_array())
@@ -216,12 +207,18 @@ fn run(
                                 let event_type = event
                                     .get("EventType")
                                     .and_then(|v| v.as_i64())
-                                    .unwrap_or(-1) as i32;
+                                    .unwrap_or(-1)
+                                    as i32;
                                 let trashed = link
                                     .get("IsTrashed")
                                     .and_then(|v| v.as_bool())
                                     .unwrap_or(false);
-                                Some(PendingEvent { parent, child, event_type, trashed })
+                                Some(PendingEvent {
+                                    parent,
+                                    child,
+                                    event_type,
+                                    trashed,
+                                })
                             })
                             .collect();
                         if !pending_events.is_empty() {
@@ -342,7 +339,12 @@ fn cursor_write(volume: &str, id: &str) -> bool {
         serde_json::Value::String(id.to_string()),
     );
     let tmp = path.with_file_name("events.json.tmp");
-    if std::fs::write(&tmp, serde_json::to_string_pretty(&value).unwrap_or_default()).is_err() {
+    if std::fs::write(
+        &tmp,
+        serde_json::to_string_pretty(&value).unwrap_or_default(),
+    )
+    .is_err()
+    {
         return false;
     }
     std::fs::rename(&tmp, &path).is_ok()
@@ -449,9 +451,24 @@ mod tests {
             },
         );
         let pending: BTreeSet<PendingEvent> = [
-            PendingEvent { parent: "a".into(), child: "f1".into(), event_type: 2, trashed: false },
-            PendingEvent { parent: "a".into(), child: "f2".into(), event_type: 2, trashed: false },
-            PendingEvent { parent: "b".into(), child: "f3".into(), event_type: 2, trashed: false },
+            PendingEvent {
+                parent: "a".into(),
+                child: "f1".into(),
+                event_type: 2,
+                trashed: false,
+            },
+            PendingEvent {
+                parent: "a".into(),
+                child: "f2".into(),
+                event_type: 2,
+                trashed: false,
+            },
+            PendingEvent {
+                parent: "b".into(),
+                child: "f3".into(),
+                event_type: 2,
+                trashed: false,
+            },
         ]
         .into();
         let (groups, unknown) = resolve_event_scopes(&pending, &tree, "vol", "vol~root");
@@ -467,7 +484,10 @@ mod tests {
             trashed: false,
         }]
         .into();
-        assert_eq!(resolve_event_scopes(&root, &tree, "vol", "vol~root").0[0].0, "");
+        assert_eq!(
+            resolve_event_scopes(&root, &tree, "vol", "vol~root").0[0].0,
+            ""
+        );
         let missing: BTreeSet<PendingEvent> = [PendingEvent {
             parent: "zzz".into(),
             child: "f".into(),
@@ -475,7 +495,10 @@ mod tests {
             trashed: false,
         }]
         .into();
-        assert_eq!(resolve_event_scopes(&missing, &tree, "vol", "vol~root").1, 1);
+        assert_eq!(
+            resolve_event_scopes(&missing, &tree, "vol", "vol~root").1,
+            1
+        );
     }
 
     #[test]
@@ -485,13 +508,7 @@ mod tests {
         let event = Arc::new(Condvar::new());
         let mutex = Arc::new(Mutex::new(()));
         let cli = Cli::new().expect("CLI");
-        let watch = start(
-            cli,
-            "/my-files".to_string(),
-            wake,
-            event,
-            mutex,
-        );
+        let watch = start(cli, "/my-files".to_string(), wake, event, mutex);
         assert!(watch.is_some(), "event listener did not start");
         std::thread::sleep(Duration::from_secs(1));
     }
@@ -512,7 +529,10 @@ mod tests {
             .get("treeEventScopeId")
             .and_then(|v| v.as_str())
             .expect("treeEventScopeId");
-        eprintln!("volume {volume} cursor present: {}", cursor_read(volume).is_some());
+        eprintln!(
+            "volume {volume} cursor present: {}",
+            cursor_read(volume).is_some()
+        );
         assert!(cursor_read(volume).is_some(), "event cursor missing");
     }
 }
