@@ -1,7 +1,7 @@
 # Proton Drive for Linux — AppImage, deb, Flatpak + Arch
 
 ![Latest release](https://img.shields.io/github/v/release/zhafribs/Proton-Drive-Linux-Cli)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-6d4aff)
 ![Rust only](https://img.shields.io/badge/Rust-only-000?logo=rust)
 ![Arch: x86_64 + aarch64](https://img.shields.io/badge/arch-x86__64%20%2B%20aarch64-lightgrey)
 ![Proton Drive CLI: 0.9.0](https://img.shields.io/badge/Proton%20Drive%20CLI-0.9.0-6D4AFF)
@@ -253,8 +253,8 @@ scripts/             upstream check, release notes, licence texts, dev install
 
 ## License
 
-This project's own code is **MIT** — see [`LICENSE`](LICENSE). The bundled
-Proton CLI is **MIT, © Proton AG**; its notice ships in every AppImage.
-Third-party crate licences are listed in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and inside the AppImage.
-No Qt, PyQt6, CPython or GPL-only components.
+This project's own code is **AGPL-3.0-or-later** — see [`LICENSE`](LICENSE) and
+[`NOTICE`](NOTICE). The bundled Proton CLI is a separate **MIT, © Proton AG**
+program run as a subprocess; its notice ships in every AppImage. Third-party
+crate licences are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+and inside the AppImage. No Qt, PyQt6, CPython or GPL-only components.

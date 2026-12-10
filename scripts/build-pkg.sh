@@ -78,6 +78,7 @@ install -Dm0644 "$src/usr/lib/proton-sync/protondrive-icon.svg" \
     "$root/usr/share/icons/hicolor/scalable/apps/proton-drive-gui.svg"
 
 install -Dm0644 "$ROOT/LICENSE" "$root/usr/share/licenses/$PKG/LICENSE"
+install -Dm0644 "$ROOT/NOTICE" "$root/usr/share/licenses/$PKG/NOTICE"
 install -Dm0644 "$src/usr/share/licenses/proton-drive-gui-THIRD-PARTY.txt" \
     "$root/usr/share/licenses/$PKG/THIRD-PARTY.txt"
 
@@ -110,7 +111,7 @@ builddate = $epoch
 packager = Zhafri Syazwi <zhafribs@users.noreply.github.com>
 size = $size
 arch = $ARCH
-license = MIT
+license = AGPL-3.0-or-later
 depend = glibc
 depend = fontconfig
 depend = libglvnd

@@ -196,14 +196,14 @@ fn hero(app: &AboutView, ui: &mut egui::Ui) {
 
 fn tags(ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        for text in ["Rust", "egui", "AppImage", "MIT"] {
+        for text in ["Rust", "egui", "AppImage", "AGPL-3.0"] {
             egui::Frame::new()
                 .fill(theme::accent_soft(ui.visuals()))
                 .corner_radius(theme::pill())
                 .inner_margin(egui::Margin::symmetric(8, 3))
                 .show(ui, |ui| {
                     // Keep a tag on one line; the pill row wraps between
-                    // tags, never inside "AppImage" or "MIT".
+                    // tags, never inside "AppImage" or "AGPL-3.0".
                     ui.add(
                         egui::Label::new(
                             rt(text)
@@ -661,7 +661,7 @@ fn credits(ui: &mut egui::Ui) {
         let licence = format!("{REPO_URL}/blob/main/LICENSE");
         let notices = format!("{REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md");
         ui.horizontal_wrapped(|ui| {
-            link(ui, "Licence (MIT)", &licence);
+            link(ui, "Licence (AGPL-3.0)", &licence);
             link(ui, "Third-party notices", &notices);
             link(ui, "Proton Drive CLI", "https://github.com/ProtonDriveApps/sdk");
         });
@@ -687,7 +687,7 @@ fn legal(ui: &mut egui::Ui) {
                          Proton AG, Google LLC or Microsoft Corporation. This app uses the official \
                          Proton Drive CLI (payload MIT, Copyright (c) 2025-2026 Proton AG; source: \
                          github.com/ProtonDriveApps/sdk). All scripts in this repository, including \
-                         this app, are MIT-licensed (see LICENSE). 'Proton' and 'Proton Drive' are \
+                         this app, are AGPL-3.0-or-later (see LICENSE and NOTICE). 'Proton' and 'Proton Drive' are \
                          trademarks of Proton AG, used here only to identify the product being \
                          packaged. Mentions of other products are feature comparisons only - no code, \
                          assets or configurations of those products are used. Not legal advice."))

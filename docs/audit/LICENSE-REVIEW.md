@@ -3,9 +3,15 @@
 **Program:** Full product audit, G4  
 **Date:** 2026-11-08
 
+> Historical: this review covers the 3.33.x tree, when the project was MIT.
+> Since 3.33.14 the project's own code is AGPL-3.0-or-later (`LICENSE`,
+> `NOTICE`). The dependency findings below are unchanged; the bundled Proton
+> CLI remains Proton AG's MIT binary.
+
 ## Project licence
 
-The repository and the Rust GUI/engine are **MIT** (`LICENSE`). The vendored
+At the time of this review, the repository and the Rust GUI/engine were
+**MIT** (`LICENSE`). The vendored
 `vendor/ksni` crate is **Unlicense** with a documented local patch
 (`vendor/ksni/PATCH.md`). The official Proton Drive CLI is redistributed
 verbatim under **MIT**, copyright Proton AG; its notice ships in every

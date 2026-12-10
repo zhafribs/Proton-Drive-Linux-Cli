@@ -60,6 +60,7 @@ WRAPPER
     install -m 0644 "$BUILD/icon-256.png" "$work/usr/share/icons/hicolor/256x256/apps/proton-drive.png"
     install -m 0644 "$BUILD/icon-512.png" "$work/usr/share/icons/hicolor/512x512/apps/proton-drive.png"
     install -m 0644 "$ROOT/LICENSE" "$work/usr/share/doc/$PKG/copyright"
+    install -m 0644 "$ROOT/NOTICE" "$work/usr/share/doc/$PKG/NOTICE"
 
     # Debian policy metadata. md5sums is generated over the installed tree.
     ( cd "$work" && find usr -type f -print0 | sort -z | xargs -0 md5sum ) \

@@ -27,6 +27,7 @@ mv "$BUILD/squashfs-root" "$BUILD/appdir"
 cp "$ROOT/packaging/flatpak/io.github.zhafribs.protondrivecli.yml" "$BUILD/manifest.yml"
 cp "$ROOT/packaging/flatpak/proton-drive-wrapper" "$BUILD/"
 cp "$ROOT/LICENSE" "$BUILD/"
+cp "$ROOT/NOTICE" "$BUILD/"
 
 # A user-only runtime install is normally invisible to flatpak-builder's
 # host-side `flatpak info` calls. Point the system lookup at it for local

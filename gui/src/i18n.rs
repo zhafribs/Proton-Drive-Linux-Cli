@@ -240,7 +240,7 @@ pub fn t(text: &str) -> String {
         "Copy diagnostics" => "Salin diagnostik",
         "Diagnostics copied." => "Diagnostik disalin.",
         "Credits" => "Kredit",
-        "Licence (MIT)" => "Lesen (MIT)",
+        "Licence (AGPL-3.0)" => "Lesen (AGPL-3.0)",
         "Third-party notices" => "Notis pihak ketiga",
         "Legal and trademarks" => "Undang-undang dan tanda dagangan",
         "Keyboard shortcuts" => "Pintasan papan kekunci",
