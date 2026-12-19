@@ -446,13 +446,13 @@ fn cloud_storage(app: &HomeView, ui: &mut egui::Ui) {
                 .unwrap_or_default();
             let detail = if updated.is_empty() {
                 format!(
-                    "{} of {} used \u{b7} shared across Proton apps",
+                    "{} of {} used",
                     service::human_size(used),
                     service::human_size(total)
                 )
             } else {
                 format!(
-                    "{} of {} used \u{b7} shared across Proton apps \u{b7} updated {updated}",
+                    "{} of {} used \u{b7} updated {updated}",
                     service::human_size(used),
                     service::human_size(total)
                 )

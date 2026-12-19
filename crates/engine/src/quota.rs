@@ -14,9 +14,10 @@ use std::time::Duration;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Quota {
-    /// Total account storage used, in bytes (shared across Proton apps).
+    /// Storage used in bytes: Drive on split-storage accounts, account-wide
+    /// (shared across Proton apps) otherwise.
     pub used: u64,
-    /// Account storage limit, in bytes.
+    /// Storage limit in bytes (the matching Drive or account limit).
     pub total: u64,
     /// The Drive file volume's used space, in bytes.
     pub drive_used: u64,
@@ -77,8 +78,20 @@ fn get_json(agent: &ureq::Agent, session: &Session, path: &str) -> Option<Value>
 
 fn parse(value: &Value) -> Option<Quota> {
     let user = value.get("User").unwrap_or(value);
-    let used = user.get("UsedSpace").and_then(Value::as_u64)?;
-    let total = user.get("MaxSpace").and_then(Value::as_u64)?;
+    // Split-storage accounts have separate Mail (base) and Drive allowances;
+    // `UsedSpace`/`MaxSpace` only cover the base one. Drive's own fields match
+    // the web app's quota for this account.
+    let split = user.get("MaxBaseSpace").is_some();
+    let used = user
+        .get("UsedDriveSpace")
+        .filter(|_| split)
+        .or_else(|| user.get("UsedSpace"))
+        .and_then(Value::as_u64)?;
+    let total = user
+        .get("MaxDriveSpace")
+        .filter(|_| split)
+        .or_else(|| user.get("MaxSpace"))
+        .and_then(Value::as_u64)?;
     let drive_used = product_drive(value).unwrap_or(used);
     Some(Quota {
         used,
@@ -151,6 +164,21 @@ mod tests {
         assert_eq!(quota.total, 214_748_364_800);
         assert_eq!(quota.drive_used, 1_917_692_050);
         assert_eq!(quota.photos_used, 0);
+    }
+
+    #[test]
+    fn split_storage_uses_the_drive_quota() {
+        let value: Value = serde_json::from_str(
+            r#"{"User":{"UsedSpace":10877383,"MaxSpace":1073741824,
+                "UsedBaseSpace":10877383,"MaxBaseSpace":1073741824,
+                "UsedDriveSpace":1673997045,"MaxDriveSpace":5368709120,
+                "ProductUsedSpace":{"Drive":1673997045,"Mail":10877383}}}"#,
+        )
+        .unwrap();
+        let quota = parse(&value).unwrap();
+        assert_eq!(quota.used, 1_673_997_045);
+        assert_eq!(quota.total, 5_368_709_120);
+        assert_eq!(quota.drive_used, 1_673_997_045);
     }
 
     #[test]

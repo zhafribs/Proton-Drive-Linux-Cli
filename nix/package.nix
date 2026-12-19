@@ -18,6 +18,7 @@
   libxkbcommon,
   libxrandr,
   libsecret,
+  fontconfig,
   wayland,
   src ? ../.,
 }:
@@ -39,8 +40,11 @@ let
     in
     if m == null then sources.cliVersion else builtins.head m;
 
-  # winit dlopens these at runtime, so they must be on LD_LIBRARY_PATH.
+  # winit and fontique dlopen these at runtime, so they must be on
+  # LD_LIBRARY_PATH. fontique's fontconfig lookup provides the system glyph
+  # fallback (carets, arrows, checkboxes); NixOS has no /usr/lib copy.
   guiLibs = [
+    fontconfig
     libGL
     libx11
     libxcursor

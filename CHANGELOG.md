@@ -1,3 +1,15 @@
+## 3.33.17 — 2026-12-20
+
+### Fix: NixOS sidebar carets and split-storage quota
+
+- The Nix package now puts fontconfig on the GUI's runtime library path.
+  fontique loads `libfontconfig.so.1` at runtime to find system fallback fonts;
+  without it, NixOS had no fallback fonts and the sidebar carets (My files and
+  the account row) rendered blank.
+- The Home cloud storage card reads `UsedDriveSpace`/`MaxDriveSpace` for
+  split-storage accounts instead of the Mail/base `UsedSpace`/`MaxSpace`, so a
+  free Drive account shows its real Drive usage and allowance.
+
 ## 3.33.16 — 2026-12-10
 
 ### Fix: the RPM keeps the AppImage intact
